@@ -4,7 +4,7 @@
 
 export const CATEGORIES = ['chars', 'bg', 'vfx', 'cards', 'icons', 'ui'];
 
-const FONT = '"Noto Serif TC","Songti TC","PMingLiU","MingLiU",serif';
+const FONT = '"SG Serif","Noto Serif TC","Songti TC","PMingLiU","MingLiU",serif';
 const TAU = Math.PI * 2;
 
 const DEFAULT_FALLBACK = {

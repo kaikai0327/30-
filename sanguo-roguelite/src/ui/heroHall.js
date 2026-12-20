@@ -81,37 +81,74 @@ export function showHeroHall(screens, o) {
     return t;
   };
 
-  /** v0.7：升星材料明細表（每項需求：需要／可用／鎖定／上陣＋候選卡狀態） */
-  const STATUS_TXT = { use: '將使用', spare: '可用', locked: '鎖定', in_formation: '上陣中' };
-  const starReqTable = (chk) => {
+  /** v0.7.1：升星緊湊配置。上：材料進度條＋保護提示；中：候選卡縮圖列（可勾選）；下：消耗預覽＋升星鍵。 */
+  const STATUS_TXT = { use: '將消耗', spare: '可用', locked: '鎖定', in_formation: '上陣中' };
+  const thumb = (c, status, onClick) => {
+    const h = o.characters.get(c.heroId);
+    const t = el('button', `star-chip star-chip--${status}`);
+    t.type = 'button';
+    t.dataset.uid = String(c.uid);
+    t.dataset.status = status;
+    if (h) t.style.setProperty('--fc', assets.factionColor(h.faction).fill);
+    const im = el('img');
+    im.alt = h?.name || '';
+    im.loading = 'lazy';
+    im.src = assets.url('chars', h?.portraitKey || h?.assetKey);
+    t.append(im, el('span', 'star-chip__name', h?.name || c.heroId), el('span', 'star-chip__st', `${c.stars}★・${STATUS_TXT[status] || status}`));
+    t.title = `${h?.name || ''} ${c.stars}★：${STATUS_TXT[status] || status}`;
+    if (onClick) t.addEventListener('click', onClick);
+    return t;
+  };
+  const starReqTable = (chk, full, card) => {
     const box = el('div', 'star-reqs');
     box.dataset.panel = 'star-reqs';
-    if (!chk.reqs?.length) return box;
-    for (const r of chk.reqs) {
-      const line = el('div', `star-req${r.ok ? ' is-ok' : ' is-short'}`);
+    if (!full.reqs?.length) return box;
+    const bars = el('div', 'star-bars');
+    const cands = el('div', 'star-cands');
+    const used = new Set([...(chk.plan?.same || []), ...(chk.plan?.faction || [])]);
+    full.reqs.forEach((r, i) => {
+      const sel = chk.reqs?.[i] || r;
+      const have = Math.min(sel.have, sel.need);
+      const ok = have >= sel.need;
+      const line = el('div', `star-req${ok ? ' is-ok' : ' is-short'}`);
       line.dataset.label = r.label;
       const head = el('div', 'star-req__head');
       head.append(
         el('strong', null, r.label),
-        el('span', 'star-req__count', `${Math.min(r.have, r.need)}／${r.need}`),
-        el('span', 'star-req__state', r.ok ? '已備齊' : `還差 ${r.need - r.have}`),
+        el('span', 'star-req__count', `${have}／${sel.need}`),
+        el('span', 'star-req__state', ok ? '已備齊' : `還差 ${sel.need - have}`),
       );
       if (r.locked) head.append(el('span', 'star-req__flag star-req__flag--lock', `鎖定 ${r.locked}`));
       if (r.inFormation) head.append(el('span', 'star-req__flag star-req__flag--form', `上陣 ${r.inFormation}`));
-      const chips = el('div', 'star-req__cards');
+      const bar = el('div', 'star-req__bar');
+      const fill = el('i');
+      fill.style.width = `${sel.need ? Math.round((have / sel.need) * 100) : 100}%`;
+      bar.append(fill);
+      line.append(head, bar);
+      if (r.locked) line.append(el('p', 'star-req__tip', '鎖定的卡受保護不會被吃；要當材料請先到該卡詳情「解除鎖定」。'));
+      if (r.inFormation) line.append(el('p', 'star-req__tip', '上陣中的卡受保護；先從編隊移除才能當材料。'));
+      bars.append(line);
+
+      const sec = el('div', 'star-cand');
+      sec.append(el('span', 'star-cand__label', r.label));
+      const row_ = el('div', 'star-req__cards');
       for (const c of r.cards) {
-        const h = o.characters.get(c.heroId);
-        const chip = el('span', `star-chip star-chip--${c.status}`, `${h?.name || c.heroId} ${c.stars}★・${STATUS_TXT[c.status] || c.status}`);
-        chip.dataset.uid = String(c.uid);
-        chip.dataset.status = c.status;
-        chips.append(chip);
+        const protectedSt = c.status === 'locked' || c.status === 'in_formation';
+        const status = protectedSt ? c.status : used.has(c.uid) ? 'use' : 'spare';
+        row_.append(thumb(c, status, () => {
+          if (protectedSt) return toast(root, c.status === 'locked' ? '這張卡已鎖定：到該卡詳情解除鎖定後才能當材料。' : '這張卡在上陣中：先從編隊移除才能當材料。');
+          if (st.pickFor !== card.uid || !st.pick) { st.pick = new Set(used); st.pickFor = card.uid; }
+          if (st.pick.has(c.uid)) st.pick.delete(c.uid);
+          else st.pick.add(c.uid);
+          st.flash = null;
+          render();
+        }));
       }
-      if (!r.cards.length) chips.append(el('span', 'muted', '背包中沒有符合條件的卡'));
-      line.append(head, chips);
-      if (r.locked) line.append(el('p', 'star-req__tip', '提示：鎖定的卡受保護不會被吃；要當材料請先到該卡詳情「解除鎖定」。'));
-      if (r.inFormation) line.append(el('p', 'star-req__tip', '提示：上陣中的卡受保護；先從編隊移除才能當材料。'));
-      box.append(line);
-    }
+      if (!r.cards.length) row_.append(el('span', 'star-empty', '背包中沒有符合條件的卡'));
+      sec.append(row_);
+      cands.append(sec);
+    });
+    box.append(bars, el('h4', 'star-sec', '候選材料（點選加入／移出，受保護的卡不可選）'), cands);
     return box;
   };
 
@@ -235,6 +272,7 @@ export function showHeroHall(screens, o) {
     st.uid = uid;
     st.sub = sub;
     st.flash = null;
+    st.pick = null;
     render();
   };
 
@@ -369,23 +407,64 @@ export function showHeroHall(screens, o) {
         mid.append(hint);
       }
     } else if (st.sub === 'star') {
-      const chk = o.starCheck(card.uid);
+      mid.classList.add('hd-mid--star');
+      const manual = st.pickFor === card.uid && st.pick ? [...st.pick] : null;
+      const full = o.starCheck(card.uid);
+      const chk = manual ? o.starCheck(card.uid, manual) : full;
       const up = button(chk.to ? `升星 ${chk.from}★→${chk.to}★` : '已滿星', 'btn--action', () => {
-        st.flash = o.onStarUp(card.uid);
+        st.flash = o.onStarUp(card.uid, manual || undefined);
+        if (st.flash?.ok) st.pick = null;
         render();
       });
       up.dataset.act = 'starup';
       up.disabled = !chk.ok;
       const inForm = v.formation.uids.includes(card.uid);
-      mid.append(
+      const top = el('div', 'star-top');
+      const head = el('div', 'star-head');
+      const cap0 = prog.levelInfo(card).cap;
+      const cap1 = chk.to ? prog.levelInfo({ ...card, stars: chk.to }).cap : cap0;
+      head.append(
         el('h3', 'hd-h', '升星'),
         el('p', 'hd-stars hd-stars--big', stars(card.stars)),
-        el('p', 'muted', `${inForm ? '上陣中（不可當材料）　' : ''}${card.locked ? '已鎖定（不可當材料）' : ''}`),
-        el('p', `starup-msg ${chk.ok ? 'is-ok' : 'is-warn'}`, chk.message),
-        starReqTable(chk),
-        el('p', 'muted', '材料規則：鎖定或上陣中的卡一律不會被吃；同陣營材料不收同名卡。等級上限隨星數提高。'),
-        row('actions actions--left', up),
+        el('span', 'star-head__to', chk.to ? `→ ${chk.to}★　等級上限 ${cap0} → ${cap1}${chk.awaken ? '　解鎖覺醒外觀' : ''}` : '已達最高星級'),
       );
+      const prot = [inForm ? '上陣中（本卡不會被當材料）' : '', card.locked ? '已鎖定（本卡不會被當材料）' : ''].filter(Boolean).join('　');
+      top.append(head, el('p', `starup-msg ${chk.ok ? 'is-ok' : 'is-warn'}`, chk.message));
+      if (chk.to) {
+        const s0 = prog.statsOf(card, { isLeader });
+        const s1 = prog.statsOf({ ...card, stars: chk.to }, { isLeader });
+        const gain = el('div', 'star-gain');
+        gain.dataset.panel = 'star-gain';
+        for (const [label, a, b2] of [['攻擊', s0.atk, s1.atk], ['生命', s0.hp, s1.hp], ['防禦', s0.def, s1.def], ['等級上限', cap0, cap1]]) {
+          const g = el('div', 'star-gain__i');
+          g.append(el('span', null, label), el('b', null, fmtNum(a)), el('em', null, `→ ${fmtNum(b2)}`));
+          gain.append(g);
+        }
+        top.append(gain);
+      }
+      if (prot) top.append(el('p', 'star-prot', prot));
+      mid.append(top, starReqTable(chk, full, card));
+      // 底部固定：消耗預覽＋升星主按鈕
+      const foot = el('div', 'star-foot');
+      const cost = el('div', 'star-cost');
+      cost.dataset.panel = 'star-cost';
+      const planUids = [...(chk.plan?.same || []), ...(chk.plan?.faction || [])];
+      cost.append(el('span', 'star-cost__label', `消耗預覽 ${planUids.length} 張${manual ? '（手動選材）' : '（自動選材）'}`));
+      const costRow = el('div', 'star-cost__cards');
+      for (const u of planUids) {
+        const c = v.cards.find((x) => x.uid === u);
+        if (c) costRow.append(thumb(c, 'use'));
+      }
+      if (!planUids.length) costRow.append(el('span', 'star-empty', chk.to ? '尚無可用材料' : '—'));
+      cost.append(costRow);
+      const auto = button('自動選材', 'btn--ghost', () => {
+        st.pick = null;
+        render();
+      });
+      auto.dataset.act = 'star-auto';
+      auto.disabled = !manual;
+      foot.append(cost, row('star-foot__btns', auto, up));
+      mid.append(el('p', 'star-rule', '材料規則：鎖定或上陣中的卡一律不會被吃；同陣營材料不收同名卡。等級上限隨星數提高。'), foot);
     } else {
       const t = SUBTABS.find((x) => x.id === st.sub);
       mid.append(el('h3', 'hd-h', t.name), el('div', 'hd-soon', '即將開放'));
@@ -393,7 +472,12 @@ export function showHeroHall(screens, o) {
       if (sys) mid.append(contractView(sys, card, v));
       else mid.append(el('p', 'muted', `已在存檔建立預留欄位 card.${t.id}，功能開放後直接接上。`));
     }
-    if (st.flash) mid.append(el('p', `notice ${st.flash.ok ? 'is-ok' : ''}`, st.flash.ok && st.sub === 'star' ? `升星成功：${st.flash.message}` : st.flash.message));
+    if (st.flash) {
+      const nt = el('p', `notice ${st.flash.ok ? 'is-ok' : ''}`, st.flash.ok && st.sub === 'star' ? `升星成功：${st.flash.message}` : st.flash.message);
+      const tp = mid.querySelector('.star-top');
+      if (tp) tp.append(nt);
+      else mid.append(nt);
+    }
 
     // 右：子分頁
     const subs = el('nav', 'hd-subs');

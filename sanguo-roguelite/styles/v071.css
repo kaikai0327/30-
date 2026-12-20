@@ -1,0 +1,127 @@
+/* v0.7.1：版面密度重整（升星雙欄緊湊、招募紀錄／詳情／設定收斂寬度）。不改戰鬥數值與判定。 */
+
+/* ── 升星：上＝星級＋材料進度條＋保護提示；中＝候選卡縮圖列；下＝固定消耗預覽＋升星鍵 ── */
+.hd-mid.hd-mid--star { display: flex; flex-direction: column; gap: 8px; padding-bottom: 0; }
+.star-top { display: grid; gap: 4px; }
+.star-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+.star-head .hd-h { margin: 0; }
+.star-head .hd-stars--big { margin: 0; }
+.star-head__to { font-family: var(--font-num); font-weight: 700; color: var(--jade-lo, #1f5f46); font-size: 14px; }
+.star-top .starup-msg { margin: 0; font-size: 13px; }
+.star-top .notice { margin: 2px 0 0; }
+.star-prot { margin: 0; font-size: 12px; color: var(--seal, #b8321f); }
+.star-reqs { display: grid; gap: 8px; margin: 0; }
+.star-bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 6px; }
+.star-req { padding: 6px 10px 7px; }
+.star-req__bar { height: 7px; margin-top: 5px; border-radius: 4px; overflow: hidden; background: rgba(43, 42, 40, 0.14); }
+.star-req__bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--jade-hi, #4fbf8a), var(--jade-mid, #2f8f6a)); }
+.star-req.is-short .star-req__bar i { background: linear-gradient(90deg, #e07a52, var(--seal, #b8321f)); }
+.star-req__tip { margin: 3px 0 0; font-size: 11.5px; }
+.star-sec { margin: 2px 0 0; font-size: 13px; color: var(--ink-soft); letter-spacing: 0.12em; }
+.star-cands { display: grid; gap: 6px; }
+.star-cand { display: grid; grid-template-columns: 7.5em 1fr; gap: 6px; align-items: start; }
+.star-cand__label { padding-top: 4px; font-size: 12px; color: var(--ink-soft); }
+.star-req__cards { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.star-empty { font-family: var(--font-round); font-size: 12px; color: var(--ink-soft); padding: 6px 2px; }
+
+/* 候選卡縮圖（覆蓋 v0.7 文字晶片） */
+.star-chip {
+  position: relative; display: grid; grid-template-rows: 56px auto auto; width: 64px; padding: 0 0 3px; border: 0; border-radius: 4px; cursor: pointer;
+  background: #fffdf7; color: var(--ink); text-align: center; overflow: hidden;
+  box-shadow: inset 0 0 0 2px var(--fc, #888), inset 0 0 0 3px rgba(217, 178, 90, 0.7);
+}
+.star-chip img { width: 100%; height: 56px; object-fit: cover; object-position: 50% 12%; background: color-mix(in srgb, var(--fc, #888) 25%, #efe6d0); }
+.star-chip__name { font-family: var(--font-title); font-weight: 700; font-size: 11px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
+.star-chip__st { font-size: 9.5px; line-height: 1.2; color: var(--ink-soft); }
+.star-chip--use { background: #e3f4ea; box-shadow: inset 0 0 0 2px var(--jade-mid, #2f8f6a), inset 0 0 0 3px var(--gold-mid, #d9b25a); }
+.star-chip--use::after {
+  content: "✓"; position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; border-radius: 50%;
+  display: grid; place-items: center; font: 900 11px/1 var(--font-num); color: #fff; background: var(--jade-mid, #2f8f6a);
+}
+.star-chip--use .star-chip__st { color: var(--jade-lo, #1f5f46); font-weight: 700; }
+.star-chip--locked, .star-chip--in_formation { cursor: help; }
+.star-chip--locked img, .star-chip--in_formation img { filter: grayscale(0.85) brightness(0.92); }
+.star-chip--locked::after, .star-chip--in_formation::after {
+  position: absolute; top: 3px; right: 3px; padding: 2px; font: 900 10px/1 var(--font-title); border-radius: 3px;
+}
+.star-chip--locked::after { content: "鎖"; color: #f6ead0; background: #2b2a28; border-radius: 50%; padding: 3px; box-shadow: inset 0 0 0 1px rgba(246, 234, 208, 0.8); }
+.star-chip--in_formation::after { content: "陣"; color: #fff4e6; background: var(--seal, #b8321f); box-shadow: inset 0 0 0 1px rgba(255, 236, 214, 0.85); }
+.star-chip--locked .star-chip__st, .star-chip--in_formation .star-chip__st { color: var(--seal, #b8321f); }
+@media (hover: hover) { .star-chip--spare:hover, .star-chip--use:hover { filter: brightness(1.06); transform: translateY(-1px); } }
+
+.star-rule { margin: 0; font-size: 11.5px; color: var(--ink-soft); }
+.star-foot {
+  position: sticky; bottom: 0; z-index: 3; margin: auto -12px 0; padding: 8px 12px; display: flex; align-items: center; gap: 12px;
+  background: linear-gradient(180deg, rgba(251, 246, 234, 0.96), #f3e7cb);
+  box-shadow: 0 -1px 0 rgba(217, 178, 90, 0.9), 0 -6px 10px rgba(43, 42, 40, 0.06);
+}
+.star-cost { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.star-cost__label { font-size: 12px; color: var(--ink-soft); }
+.star-cost__cards { display: flex; gap: 4px; overflow-x: auto; min-height: 44px; align-items: center; }
+.star-cost__cards .star-chip { grid-template-rows: 36px auto; width: 44px; cursor: default; }
+.star-cost__cards .star-chip img { height: 36px; }
+.star-cost__cards .star-chip__st { display: none; }
+.star-cost__cards .star-chip::after { display: none; }
+.star-foot__btns { display: flex; gap: 8px; align-items: center; flex: none; }
+@media (max-width: 760px) {
+  .star-cand { grid-template-columns: 1fr; }
+  .star-foot { flex-wrap: wrap; }
+}
+
+/* 其他養成分頁：契約不再撐開大面積空白 */
+.hd-soon {
+  min-height: 0; display: block; justify-self: start; width: fit-content; margin: 0 0 8px; padding: 4px 22px; text-align: center;
+  font-family: var(--font-title); font-weight: 700; letter-spacing: 0.2em; color: var(--ink);
+  background: linear-gradient(180deg, #fffaf0, #f1e3c4);
+  box-shadow: inset 7px 0 0 #6b4a2b, inset 8px 0 0 #c9962e, inset -7px 0 0 #6b4a2b, inset -8px 0 0 #c9962e, inset 0 0 0 1px rgba(217, 178, 90, 0.8);
+}
+.contract { display: grid; gap: 6px; }
+.contract > p { margin: 0; }
+.contract-fields { gap: 4px; }
+.contract-field { padding: 6px 10px; }
+
+/* ── 招募：紀錄／卡池詳情收斂寬度與內距 ── */
+.panel--gacha[data-gview="history"], .panel--gacha[data-gview="detail"] { width: min(760px, 100%); }
+.panel--gacha[data-gview="history"] .muted, .panel--gacha[data-gview="detail"] .muted { margin: 2px 0; }
+.gacha-history { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 5px; max-height: 46vh; }
+.gacha-box { margin: 6px 0; padding: 6px 12px; }
+.gacha-box h4 { margin: 2px 0 4px; font-size: 15px; }
+.gacha-pityline { margin: 3px 0; }
+
+/* ── 設定面板：收窄、行距緊湊 ── */
+.settings-box { width: min(420px, 92vw); gap: 8px; padding: 16px 18px; }
+.settings-box .section-title { margin: 0 0 2px; }
+.settings-line { gap: 4px 10px; }
+.settings-hint { margin-top: -2px; }
+.settings-meta { margin: 2px 0 0; }
+
+/* ── 主城／戰鬥：只調邊框、字體與資訊層級 ── */
+.panel { box-shadow: inset 0 0 0 1px rgba(217, 178, 90, 0.55), 0 10px 30px rgba(43, 42, 40, 0.18); }
+.hd-left, .hd-mid { border-color: #3b2a17; box-shadow: inset 0 0 0 3px rgba(251, 246, 234, 0.9), inset 0 0 0 4px rgba(217, 178, 90, 0.65); }
+.bhud .hero-slot { box-shadow: inset 0 0 0 1px rgba(217, 178, 90, 0.6); }
+
+/* 升星：屬性預覽＋候選托盤填滿中段 */
+.star-gain { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 2px; }
+.star-gain__i {
+  display: flex; align-items: baseline; gap: 6px; padding: 5px 10px; border-radius: 3px; white-space: nowrap;
+  background: rgba(255, 250, 238, 0.9); box-shadow: inset 0 0 0 1px rgba(217, 178, 90, 0.6);
+}
+.star-gain__i span { font-family: var(--font-round); font-size: 12px; color: var(--ink-soft); }
+.star-gain__i b { font-family: var(--font-num); font-size: 17px; font-weight: 900; }
+.star-gain__i em { font-style: normal; font-family: var(--font-num); font-weight: 700; font-size: 13px; color: var(--jade-mid, #2f8f6a); }
+.hd-mid--star .star-reqs { flex: 1; grid-template-rows: auto auto 1fr; }
+.hd-mid--star .star-cands {
+  align-content: start; padding: 8px 10px; border-radius: 4px; min-height: 120px;
+  background: repeating-linear-gradient(0deg, transparent 0 27px, rgba(217, 178, 90, 0.16) 27px 28px), rgba(239, 230, 208, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(217, 178, 90, 0.55), inset 0 2px 6px rgba(43, 42, 40, 0.08);
+}
+.star-cands .star-chip { grid-template-rows: 84px auto auto; width: 80px; }
+.star-cands .star-chip img { height: 84px; }
+.star-cands .star-chip__name { font-size: 12px; }
+@media (max-height: 600px) { .star-cands .star-chip { grid-template-rows: 60px auto auto; width: 64px; } .star-cands .star-chip img { height: 60px; } .star-gain__i b { font-size: 15px; } }
+.settings-box { text-align: left; }
+.settings-box .section-title { text-align: center; }
+.settings-line { grid-template-columns: 8em auto 1fr auto; }
+.settings-label { font-family: var(--font-title); font-size: 15px; letter-spacing: 0.06em; }
+.settings-hint { font-size: 11.5px; }
+.gacha-box h4 { letter-spacing: 0.06em; }

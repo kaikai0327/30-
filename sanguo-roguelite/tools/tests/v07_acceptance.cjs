@@ -56,10 +56,10 @@ const wire = (page, errors, tag) => {
   await page.screenshot({ path: `${S}/v07-01-settings.png` });
   await g(() => { const r = document.querySelector('[data-set="volume"]'); r.value = '35'; r.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.click('[data-set="muted"]');
-  const st1 = await g(() => ({ s: { ...window.__game.store.data.settings }, eng: { v: window.__game.sfx.volume, m: window.__game.sfx.muted }, play: window.__game.sfx.play('ui'), meta: document.querySelector('.settings-modal').textContent }));
+  const st1 = await g(() => ({ s: { ...window.__game.store.data.settings }, eng: { v: window.__game.sfx.volume, m: window.__game.sfx.muted }, play: window.__game.sfx.play('ui'), meta: document.querySelector('.settings-modal').textContent, ver: window.__game.version }));
   ok(Math.abs(st1.s.volume - 0.35) < 1e-6 && st1.s.muted === true && st1.eng.m === true, '拖音量＋按靜音 → 引擎與存檔同步', JSON.stringify(st1.s));
   ok(st1.play === false, '靜音時 play() 不發聲（回傳 false）');
-  ok(/0\.7\.0/.test(st1.meta) && /離線|快取|Service/.test(st1.meta), '設定面板顯示版本與離線狀態', st1.meta.match(/版本[^\s]*\s*[^\s]+/)?.[0] || '');
+  ok(/^0\.7\.\d+$/.test(st1.ver) && st1.meta.includes(`v${st1.ver}`) && /離線|快取|Service/.test(st1.meta), '設定面板顯示版本與離線狀態', st1.meta.match(/版本[^\s]*\s*[^\s]+/)?.[0] || '');
   await page.reload();
   await boot();
   const st2 = await g(() => ({ v: window.__game.store.data.settings.volume, m: window.__game.store.data.settings.muted, ev: window.__game.sfx.volume, em: window.__game.sfx.muted }));

@@ -1,0 +1,118 @@
+/* v0.7.1 獨立國風字體與去工程化
+   字體（皆 SIL OFL 1.1，授權檔在 styles/fonts/）：
+   - SG Title：霞鶩文楷 TC Bold（書法楷體）— 標題、按鈕、分頁、印章
+   - SG Serif：思源宋體 TC 400／700（明體）— 內文、數值
+   - SG Round：jf 粉圓（圓體）— 小標籤、提示、HUD 小字
+   每個字型都先找本機已安裝版本（local），沒有才讀自託管子集（tools/build_fonts.py 依遊戲用字產生）。
+   字型載入失敗時退回系統楷體／明體，不會只剩 sans-serif。 */
+
+@font-face {
+  font-family: "SG Title";
+  src: local("LXGW WenKai TC Bold"), local("LXGWWenKaiTC-Bold"), url("fonts/sg-title-700.woff2") format("woff2");
+  font-weight: 400 900; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "SG Serif";
+  src: local("Noto Serif TC"), local("NotoSerifTC-Regular"), url("fonts/sg-serif-400.woff2") format("woff2");
+  font-weight: 300 500; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "SG Serif";
+  src: local("Noto Serif TC Bold"), local("NotoSerifTC-Bold"), url("fonts/sg-serif-700.woff2") format("woff2");
+  font-weight: 600 900; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "SG Round";
+  src: local("jf-openhuninn-2.1"), local("Huninn"), url("fonts/sg-round-400.woff2") format("woff2");
+  font-weight: 400 900; font-style: normal; font-display: swap;
+}
+
+:root {
+  --font-title: "SG Title", "LXGW WenKai TC", "Kaiti TC", "BiauKai", "DFKai-SB", "STKaiti", "KaiTi", "Noto Serif TC", serif;
+  --serif: "SG Serif", "Noto Serif TC", "Songti TC", "PMingLiU", "MingLiU", serif;
+  --font-num: "SG Serif", "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+  --font-round: "SG Round", "jf-openhuninn-2.1", "Yuanti TC", "Noto Serif TC", serif;
+  --seal: #b8321f;
+  --seal-dark: #7d2615;
+}
+
+/* ── 字級層次：標題（書法）／數值（明體粗，等寬數字）／小標籤（圓體）── */
+body { font-family: var(--serif); font-weight: 400; }
+h1, h2, h3, .title, .section-title, .hd-h, .lobby-title, .hall-head .section-title, .modes-head .section-title,
+.gacha-box h4, .star-sec, .settings-box h2 {
+  font-family: var(--font-title); font-weight: 700; letter-spacing: 0.14em;
+}
+.section-title { font-size: 20px; color: var(--ink); }
+.hd-h { color: var(--ink); font-size: 16px; letter-spacing: 0.24em; }
+
+.btn, .lobby-start, .lobby-nav, .lobby-qcard strong, .modes-tab strong, .poster strong, .draft-card h3, .draft-card strong {
+  font-family: var(--font-title); font-weight: 700;
+}
+.btn { letter-spacing: 0.16em; }
+.btn--mini { letter-spacing: 0.06em; }
+
+.tab, .hall-tab, .hd-sub, .hall-filter, .modes-tab, .settings-toggle {
+  font-family: var(--font-title); font-weight: 700; letter-spacing: 0.1em;
+}
+
+/* 數值：玉璽／銅幣／戰力／屬性／抽數 */
+.hd-power b, .hd-stat b, .star-req__count, .gacha-pity b, .lobby-cur b, .lobby-power b, .res-chip, .settings-val,
+.lobby-cur, .hall-head .res, .hd-res, .result-stat b, .formation-power b {
+  font-family: var(--font-num); font-weight: 900; font-variant-numeric: tabular-nums lining-nums; letter-spacing: 0.02em;
+}
+
+/* 小標籤、提示、HUD 小字 */
+.muted, .settings-hint, .star-req__tip, .star-prot, .star-rule, .tc-time, .contract-type, .gacha-guar,
+.bhud .hero-slot__name, .bhud-badge__label, .draft-slots__label, .star-chip__st, .star-cost__label, .star-cand__label {
+  font-family: var(--font-round);
+}
+
+/* ── 印章：上陣（朱印）／鎖定（墨印）── */
+.tc-mark, .tc .hall-card__tag.tc-mark, .hall-card__tag:not(.hall-card__tag--soft), .hero-card__tag {
+  font-family: var(--font-title); font-weight: 900; font-size: 10px; line-height: 1; letter-spacing: 0;
+  padding: 3px 3px 2px; border-radius: 3px; color: #fff4e6;
+  background:
+    radial-gradient(circle at 70% 30%, rgba(255, 255, 255, 0.18), transparent 45%),
+    var(--seal);
+  box-shadow: inset 0 0 0 1px rgba(255, 236, 214, 0.85), inset 0 0 0 2.5px var(--seal), inset 0 0 0 3px rgba(255, 236, 214, 0.5), 0 1px 1px rgba(0, 0, 0, 0.25);
+  transform: rotate(-4deg);
+}
+.tc-lock, .tc .hall-card__lock, .tc .hero-card__lock, .hall-card__lock, .hero-card__lock {
+  font-family: var(--font-title); font-weight: 900; font-size: 10px; line-height: 1;
+  padding: 3px; border-radius: 50%; color: #f6ead0; background: #2b2a28;
+  box-shadow: inset 0 0 0 1px rgba(246, 234, 208, 0.8), inset 0 0 0 2.5px #2b2a28, inset 0 0 0 3px rgba(246, 234, 208, 0.45);
+  transform: rotate(5deg);
+}
+.star-req__flag {
+  font-family: var(--font-title); font-weight: 700; border-radius: 2px; padding: 1px 6px;
+  box-shadow: inset 0 0 0 1px rgba(255, 240, 220, 0.7);
+}
+
+/* ── 分頁＝卷軸（兩端木軸＋宣紙心）；選中＝翠玉卷心 ── */
+.hd-sub, .hall-tab, .gacha-views .hd-sub, .gacha-filter .hd-sub, .btn.hd-sub, .ui-btn_secondary_paper .btn.hd-sub {
+  position: relative; clip-path: none; border-radius: 2px;
+  box-shadow:
+    inset 6px 0 0 #6b4a2b, inset 7px 0 0 #c9962e, inset -6px 0 0 #6b4a2b, inset -7px 0 0 #c9962e,
+    inset 0 1px 0 rgba(217, 178, 90, 0.9), inset 0 -1px 0 rgba(217, 178, 90, 0.9), 0 1px 2px rgba(0, 0, 0, 0.18);
+  padding-left: 16px; padding-right: 16px;
+}
+.hd-sub.is-active, .hall-tab.is-active, .btn.hd-sub.is-active {
+  box-shadow:
+    inset 6px 0 0 #3b2a17, inset 7px 0 0 var(--gold-hi, #f3d27a), inset -6px 0 0 #3b2a17, inset -7px 0 0 var(--gold-hi, #f3d27a),
+    inset 0 1px 0 var(--gold-hi, #f3d27a), inset 0 -1px 0 var(--gold-hi, #f3d27a), 0 2px 4px rgba(0, 0, 0, 0.25);
+}
+
+/* ── 開發者素材徽章：預設隱藏，設定面板「開發者：素材檢查徽章」開啟 ── */
+html:not([data-dev-badge="true"]) .asset-badge { display: none !important; }
+
+/* 空狀態：置中卷軸提示框（純 CSS） */
+.scroll-empty {
+  grid-column: 1 / -1; justify-self: center; align-self: center; margin: 14px auto; padding: 14px 34px; max-width: 420px; text-align: center;
+  background: linear-gradient(180deg, #fffaf0, #f1e3c4);
+  box-shadow:
+    inset 10px 0 0 #6b4a2b, inset 12px 0 0 #c9962e, inset -10px 0 0 #6b4a2b, inset -12px 0 0 #c9962e,
+    inset 0 0 0 1px rgba(217, 178, 90, 0.8), 0 2px 6px rgba(0, 0, 0, 0.15);
+  border-radius: 3px;
+}
+.scroll-empty__title { margin: 0 0 4px; font-family: var(--font-title); font-size: 16px; color: var(--ink); letter-spacing: 0.12em; }
+.scroll-empty__hint { margin: 0; font-family: var(--font-round); font-size: 12px; color: var(--ink-soft); }

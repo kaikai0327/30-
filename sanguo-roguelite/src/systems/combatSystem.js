@@ -18,7 +18,7 @@ const TAU = Math.PI * 2;
 const ENEMY_DRAW_SCALE = 3.6;
 /** 普攻彈繪製尺寸 = 彈體半徑 × 此倍率。 */
 const BOLT_DRAW_SCALE = 4.5;
-const FONT = '"Noto Serif TC","Songti TC","PMingLiU","MingLiU",serif';
+const FONT = '"SG Serif","Noto Serif TC","Songti TC","PMingLiU","MingLiU",serif';
 
 export const CAPS = Object.freeze({ enemies: 450, projectiles: 360, texts: 140, vfx: 110 });
 export const HUD_RESERVE = Object.freeze({ top: 46, bottom: 112 });

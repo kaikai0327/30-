@@ -64,6 +64,7 @@ async function boot() {
   const store = new SaveStore({ defaults: { starterJade: gachaCfg.starterJade, starterHeroes: gachaCfg.starterHeroes, starterCopper: progCfg.starter.copper } });
   const save = store.load();
   document.documentElement.dataset.muted = String(!!save.settings.muted);
+  document.documentElement.dataset.devBadge = String(!!save.settings.devBadge); // v0.7.1：素材徽章改為開發者開關
   // v0.7 音效：Web Audio 即時合成；不支援時自動無聲
   const sfx = new SfxEngine({ volume: save.settings.volume ?? 0.7, muted: !!save.settings.muted });
   const appVersion = assets.manifest?.version || 'dev';
@@ -194,6 +195,7 @@ async function boot() {
               version: appVersion,
               offline: () => pwa.describe(),
               sfxAvailable: sfx.available,
+              assetInfo: () => (report.missing.length ? `缺圖 ${report.missing.length}/${report.total}` : `素材齊全 ${report.total}/${report.total}`),
               onChange: (key, value) => {
                 const s = store.data.settings;
                 if (key === 'volume') s.volume = sfx.setVolume(value);
@@ -204,6 +206,9 @@ async function boot() {
                   s.sideHud = !!value;
                   combat.sideHudPref = s.sideHud;
                   resize();
+                } else if (key === 'devBadge') {
+                  s.devBadge = !!value;
+                  document.documentElement.dataset.devBadge = String(s.devBadge);
                 }
                 persist();
               },
@@ -352,14 +357,14 @@ async function boot() {
             resonance: prog.resonance(cards),
           };
         },
-        starCheck: (uid) => starUp.check(roster(), uid, { formation: formationUids() }),
+        starCheck: (uid, materialUids) => starUp.check(roster(), uid, { formation: formationUids(), materialUids }),
         onToggleLock: (uid) => {
           const c = store.card(uid);
           store.setLocked(uid, !c.locked);
           persist();
         },
-        onStarUp: (uid) => {
-          const res = starUp.apply(store.data.roster, uid, { formation: formationUids() });
+        onStarUp: (uid, materialUids) => {
+          const res = starUp.apply(store.data.roster, uid, { formation: formationUids(), materialUids });
           if (res.ok) {
             store.sanitizeFormation();
             persist();

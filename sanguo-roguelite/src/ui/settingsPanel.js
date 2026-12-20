@@ -64,7 +64,8 @@ export function openSettings(host, o) {
     volLine,
     toggle('muted', '靜音', o.sfxAvailable ? '' : '此瀏覽器不支援 Web Audio，音效自動停用'),
     toggle('sideHud', '桌機左側直排武將列', '寬螢幕戰鬥時武將列改到左側（手機橫放一律左側）'),
-    el('p', 'muted settings-meta', `版本 v${o.version}・${o.offline()}`),
+    toggle('devBadge', '素材檢查徽章', o.assetInfo ? `開發者用：在角落顯示「${o.assetInfo()}」（預設隱藏）` : '開發者用：在角落顯示素材檢查徽章（預設隱藏）'),
+    el('p', 'muted settings-meta', `版本 v${o.version}・${o.offline()}${o.assetInfo ? `・${o.assetInfo()}` : ''}`),
     row('actions', button('關閉', 'btn--ghost', close)),
   );
   modal.append(box);

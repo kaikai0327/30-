@@ -3,6 +3,23 @@
 
 import { rewardChip, artImg, POOL_CARDBACK, roleIcon, starRow } from './dom.js';
 
+/** v0.7.1：空狀態＝置中卷軸提示框（純 CSS 繪製，無圖檔）。 */
+function scrollEmpty(title, hint) {
+  const d = document.createElement('div');
+  d.className = 'scroll-empty';
+  const t = document.createElement('p');
+  t.className = 'scroll-empty__title muted';
+  t.textContent = title;
+  d.append(t);
+  if (hint) {
+    const h = document.createElement('p');
+    h.className = 'scroll-empty__hint';
+    h.textContent = hint;
+    d.append(h);
+  }
+  return d;
+}
+
 const RARITY_ORDER = { UR: 0, SSR: 1, SR: 2, TBD: 3 };
 const ROLE_NAMES_FALLBACK = { vanguard: '猛將', strategist: '謀士', guard: '虎衛', tactician: '奇佐', medic: '醫官' };
 
@@ -446,7 +463,7 @@ export class Screens {
         c.append(el('span', 'tc-time', fmtDate(x.at)));
         grid.append(c);
       }
-      if (!list.length) grid.append(el('p', 'muted', all.length ? '沒有符合篩選的紀錄。' : '尚無招募紀錄。'));
+      if (!list.length) grid.append(scrollEmpty(all.length ? '沒有符合篩選的紀錄。' : '尚無招募紀錄。', all.length ? '換個篩選條件試試' : '到「招募」分頁抽第一張吧'));
       return [
         el('p', 'muted', `最近 ${all.length} 筆（最多保留 200 筆）・UR ${counts.UR}／SSR ${counts.SSR}／SR ${counts.SR}`),
         pick('rarity', [['all', '全部'], ['UR', 'UR'], ['SSR', 'SSR'], ['SR', 'SR']]),
@@ -504,7 +521,7 @@ export class Screens {
       ref.dataset.panel = 'refunds';
       ref.append(el('h3', 'hd-h', '輪替返還紀錄'));
       const refunds = [...(v.refunds || [])].reverse();
-      if (!refunds.length) ref.append(el('p', 'muted', '尚無返還紀錄。輪替換期時，若上期有未出 UR 的累積抽數會記錄在這裡。'));
+      if (!refunds.length) ref.append(scrollEmpty('尚無返還紀錄。', '輪替換期時，若上期有未出 UR 的累積抽數會記錄在這裡。'));
       for (const r of refunds) ref.append(el('p', 'gacha-refund', `${r.rotationId}・未出 UR ${r.pullsWithoutUR} 抽・返還玉璽 ${r.refundJade}・${fmtDate(r.at)}`));
       ref.append(el('p', 'muted', `目前返還比例：每抽 ${v.config.rotationRefund?.jadePerPityPull ?? 0} 玉璽（沿用 v0.3 待定值）`));
       out.push(ref);
@@ -527,6 +544,7 @@ export class Screens {
       }
       const content = view === 'history' ? renderHistory(v) : view === 'detail' ? renderDetail(v) : renderPull(v, pool, pity);
       body.replaceChildren(views, ...content);
+      panel.dataset.gview = view; // v0.7.1：紀錄／詳情收斂寬度
     };
     const doPull = (n) => {
       stopReveal();

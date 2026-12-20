@@ -1,6 +1,12 @@
-# 三國・割草錄（v0.7.0 音效・養成深化・PWA 離線）
+# 三國・割草錄（v0.7.1 國風字體與版面密度）
 
 三國題材「多將守線 × 割草肉鴿」。純 HTML + ES Modules，免建置、免安裝套件。
+
+v0.7.1（零新增圖檔依賴；`styles/fonts_brand.css`＋`styles/v071.css`）：
+- **獨立國風字體**（自託管 woff2 子集，共約 1MB，SIL OFL）：標題／按鈕／分頁／印章＝霞鶩文楷 TC Bold（`SG Title`）；內文與數值＝思源宋體 TC 400／700（`SG Serif`，數值等寬）；小標籤與提示＝jf 粉圓（`SG Round`）。先找本機已安裝字型，沒有才讀 `styles/fonts/`；載入失敗退回系統楷體／明體。`tools/build_fonts.py` 依遊戲用字重新產生。
+- **去工程化**：「上陣」＝斜蓋朱印、「鎖」＝圓形墨印；分頁改卷軸樣式（兩端木軸＋金線）；「素材齊全 N/N」徽章預設隱藏，改為設定面板的開發者開關（`settings.devBadge`），版本列也顯示素材狀態。
+- **升星雙欄緊湊配置**：左側立繪與戰力；右側上方＝星級、升星後屬性預覽、材料進度條、保護提示；中段＝候選卡縮圖托盤（點選加入／移出，鎖定／上陣中的卡點了會提示解除方式）；底部固定＝消耗預覽＋「自動選材」＋升星鍵。手動選材時 `starUp.check/apply` 帶 `materialUids`。
+- **收斂寬度**：招募紀錄／卡池詳情 760px、設定面板 420px；空狀態改為置中卷軸提示框。戰鬥只換字體與外框，數值與判定不變。
 
 v0.7.0（零新增圖檔依賴；樣式在 `styles/v07.css`）：
 - **音效**（`src/audio/sfxEngine.js`）：Web Audio 即時合成五聲音階音效，不載入任何音檔——普攻、命中、五職能技能、升級、抽卡（依稀有度）、升星、勝／敗、UI。同類音效節流、同時發聲上限 24。瀏覽器沒有 Web Audio 時靜默降級。
@@ -93,6 +99,9 @@ styles/main.css          國風彩墨樣式
 styles/v05.css           v0.5 主城／副本海報／武將大廳（含手機直橫式）
 styles/v06.css           v0.6 國風按鈕元件、分頁、戰鬥徽章、橫放左側武將列、三選一槽位
 styles/v061.css          v0.6.1 統一卡牌元件、主城去光圈
+styles/fonts_brand.css   v0.7.1 國風字體堆疊、印章／卷軸樣式、素材徽章開關
+styles/v071.css          v0.7.1 升星緊湊配置、招募／設定收斂寬度
+styles/fonts/            v0.7.1 自託管字型子集（woff2）與 OFL 授權檔
 styles/v07.css           v0.7 設定面板、招募揭示／歷史／詳情、升星明細、契約分頁、更新提示列
 manifest.webmanifest     v0.7 PWA 安裝資訊（icons/app.svg）
 sw.js / precache.json    v0.7 Service Worker 與預快取清單（build_sw.py 產生）
@@ -139,9 +148,10 @@ src/ui/
 src/main.js              組裝與狀態註冊
 tools/validate_assets.mjs 缺圖清單（Node）
 tools/import_gpt_assets.py GPT 原圖匯入（去背、轉 WebP、合併 manifest）
+tools/build_fonts.py     v0.7.1 依遊戲用字產生字型子集
 tools/build_sw.py        v0.7 產生 precache.json 與 sw.js 版本
 tools/pack_release.py    打包（單檔 ≤ 30MB，超過自動分割 part1～3）
-tools/tests/             v3_acceptance（52 項）、v05_acceptance（59 項）、v06_acceptance（27 項）、v061_acceptance（16 項）、v07_acceptance（39 項）、balance_sim
+tools/tests/             v3_acceptance（52 項）、v05_acceptance（59 項）、v06_acceptance（27 項）、v061_acceptance（16 項）、v07_acceptance（39 項）、v071_acceptance（27 項）、balance_sim
 ```
 
 狀態機：`title（主城）→ modes（副本）→ battle ⇄ levelup_draft → result → title／modes／formation`；隊伍不足 3 人時改進 `formation`；`title ⇄ gacha`、`title ⇄ roster（武將大廳）`、`title ⇄ formation`。

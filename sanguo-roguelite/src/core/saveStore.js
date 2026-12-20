@@ -45,7 +45,7 @@ function defaultData({ starterJade = 0, starterCopper = 0, starterHeroes = [] } 
     roster: { cards, nextUid: cards.length + 1 },
     gacha: null,
     formation: { uids: [], leaderUid: null, stageId: null },
-    settings: { speed: 1, autoCast: true, muted: false, volume: 0.7, sideHud: false },
+    settings: { speed: 1, autoCast: true, muted: false, volume: 0.7, sideHud: false, devBadge: false },
   };
 }
 
