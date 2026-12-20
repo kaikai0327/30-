@@ -420,7 +420,7 @@ export class Screens {
           render();
         });
         lockBtn.dataset.act = 'lock';
-        const upBtn = button(chk.to ? `升星 ${chk.from}★→${chk.to}★` : '已滿星', 'btn--primary', () => {
+        const upBtn = button(chk.to ? `升星 ${chk.from}★→${chk.to}★` : '已滿星', 'btn--action', () => {
           flash = onStarUp(c.uid);
           render();
         });
