@@ -13,6 +13,10 @@ import { Pool } from '../core/pool.js';
 import { TEAM_BASE, buildHeroStats, computeBonds } from './bondSystem.js';
 
 const TAU = Math.PI * 2;
+/** 敵兵繪製高度 = 碰撞半徑 × 此倍率（只影響外觀，不影響碰撞與平衡）。 */
+const ENEMY_DRAW_SCALE = 3.6;
+/** 普攻彈繪製尺寸 = 彈體半徑 × 此倍率。 */
+const BOLT_DRAW_SCALE = 4.5;
 const FONT = '"Noto Serif TC","Songti TC","PMingLiU","MingLiU",serif';
 
 export const CAPS = Object.freeze({ enemies: 450, projectiles: 360, texts: 140, vfx: 110 });
@@ -984,7 +988,7 @@ export class CombatSystem {
     const pa = this.projectiles.active;
     for (let i = 0; i < pa.length; i++) {
       const pr = pa[i];
-      this.assets.draw(ctx, 'vfx', pr.vfx, pr.x, pr.y, { size: pr.size * 3.2, rotation: pr.ang });
+      this.assets.draw(ctx, 'vfx', pr.vfx, pr.x, pr.y, { size: pr.size * BOLT_DRAW_SCALE, rotation: pr.ang });
     }
 
     // 特效
@@ -1027,7 +1031,7 @@ export class CombatSystem {
     const lunge = e.state !== 'march' && e.atkT < 0.15 ? -8 : 0;
     // 敵人一律面向左（防線方向）；manifest facing:"left" 表示原圖已面向左，不需翻轉
     const flip = this.assets.get('chars', e.def.assetKey).entry?.facing !== 'left';
-    this.assets.draw(ctx, 'chars', e.def.assetKey, e.x + lunge, e.y + bob, { height: e.r * 2.8, flipX: flip });
+    this.assets.draw(ctx, 'chars', e.def.assetKey, e.x + lunge, e.y + bob, { height: e.r * ENEMY_DRAW_SCALE, flipX: flip });
     if (e.flash > 0) {
       ctx.globalAlpha = 0.75;
       ctx.fillStyle = '#ffffff';
@@ -1038,7 +1042,7 @@ export class CombatSystem {
     }
     if (e.def.showHp && e.hp < e.maxHp) {
       const bw = e.r * 2.2;
-      const by = e.y - e.r * 3;
+      const by = e.y - e.r * (ENEMY_DRAW_SCALE + 0.3);
       ctx.fillStyle = 'rgba(43,42,40,0.35)';
       ctx.fillRect(e.x - bw / 2, by, bw, 6);
       ctx.fillStyle = e.def.elite ? '#c8452c' : '#c9962e';

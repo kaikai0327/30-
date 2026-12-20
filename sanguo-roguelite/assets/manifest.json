@@ -95,7 +95,7 @@
       "facing": "left",
       "anchor": [
         0.5,
-        0.92
+        0.97
       ]
     },
     "enemy_runner": {
@@ -105,7 +105,7 @@
       "facing": "left",
       "anchor": [
         0.5,
-        0.92
+        0.97
       ]
     },
     "enemy_brute": {
@@ -115,7 +115,7 @@
       "facing": "left",
       "anchor": [
         0.5,
-        0.92
+        0.97
       ]
     },
     "enemy_elite": {
@@ -125,7 +125,7 @@
       "facing": "left",
       "anchor": [
         0.5,
-        0.92
+        0.97
       ]
     },
     "char_wei_simayi": {
@@ -999,7 +999,7 @@
       "facing": "left",
       "anchor": [
         0.5,
-        0.92
+        0.97
       ]
     }
   },

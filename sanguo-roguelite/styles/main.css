@@ -134,7 +134,15 @@ body {
   border: 2px solid var(--ink); background: #fffdf7; transition: transform 0.1s ease;
 }
 .draft-card:hover { transform: translateY(-3px); box-shadow: 0 6px 0 var(--ink); }
-.draft-card img { width: 100%; max-width: 150px; aspect-ratio: 5 / 7; object-fit: cover; border-radius: 8px; }
+.draft-card__art { position: relative; width: 100%; max-width: 170px; }
+.draft-card img { display: block; width: 100%; aspect-ratio: 5 / 7; object-fit: cover; border-radius: 8px; }
+.draft-card__over {
+  position: absolute; left: 0; right: 0; top: 9%; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  text-shadow: 0 0 4px #fbf6ea, 0 0 8px #fbf6ea, 0 0 12px #fbf6ea;
+}
+.draft-card__over .draft-card__name { font-size: 24px; }
+.draft-card__inline { display: none; }
+.draft-card__body { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .draft-card__key {
   position: absolute; top: 8px; left: 8px; width: 22px; height: 22px; border-radius: 50%;
   display: grid; place-items: center; font-size: 12px; background: var(--ink); color: #fff;
@@ -265,7 +273,12 @@ body {
   .bhud-toggle { font-size: 11px; padding: 4px 8px; }
   .draft-row { grid-template-columns: 1fr; }
   .draft-card { flex-direction: row; text-align: left; gap: 10px; }
-  .draft-card img { width: 64px; }
+  .draft-card__art { width: 64px; flex: none; }
+  .draft-card__over { display: none; }
+  .draft-card__inline { display: block; }
+  .draft-card__body { align-items: flex-start; flex: 1; min-width: 0; gap: 2px; }
+  .draft-card__body .draft-card__name { font-size: 18px; }
+  .draft-card__desc { min-height: 0; }
 }
 
 /* 矮螢幕（手機橫放）：精簡武將列，對應 combatSystem 的 HUD_RESERVE_COMPACT */

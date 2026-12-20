@@ -450,14 +450,20 @@ export class Screens {
       img.alt = '';
       img.src = this.assets.url('cards', c.assetKey);
       const max = c.maxStacks >= 99 ? '' : ` / ${c.maxStacks}`;
-      card.append(
-        el('span', 'draft-card__key', String(i + 1)),
-        img,
-        el('span', 'draft-card__type', c.type === 'jinnang' ? '錦囊' : '兵法'),
-        el('strong', 'draft-card__name', c.name),
+      // 卡面上方留白處疊上類別與卡名（GPT 卡面預留字位）；手機版改顯示在旁邊
+      const typeName = c.type === 'jinnang' ? '錦囊' : '兵法';
+      const art = el('div', 'draft-card__art');
+      const over = el('div', 'draft-card__over');
+      over.append(el('span', 'draft-card__type', typeName), el('strong', 'draft-card__name', c.name));
+      art.append(img, over);
+      const body = el('div', 'draft-card__body');
+      body.append(
+        el('span', 'draft-card__type draft-card__inline', typeName),
+        el('strong', 'draft-card__name draft-card__inline', c.name),
         el('span', 'draft-card__desc', c.desc),
         el('span', 'draft-card__stack', `Lv ${c.stack} → ${c.stack + 1}${max}`),
       );
+      card.append(el('span', 'draft-card__key', String(i + 1)), art, body);
       card.addEventListener('click', () => onPick(c.id));
       row.append(card);
     });
