@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- v0.7 PWA 圖示：程式繪製的國風印章（不依賴 GPT 圖檔） -->
+  <rect width="512" height="512" rx="96" fill="#f4ecd8"/>
+  <rect x="56" y="56" width="400" height="400" rx="40" fill="#b8321f"/>
+  <rect x="80" y="80" width="352" height="352" rx="24" fill="none" stroke="#fbe9c8" stroke-width="10"/>
+  <text x="256" y="236" text-anchor="middle" font-family="serif" font-weight="900" font-size="150" fill="#fbe9c8">三國</text>
+  <text x="256" y="392" text-anchor="middle" font-family="serif" font-weight="900" font-size="130" fill="#fbe9c8">割草</text>
+</svg>

@@ -16,6 +16,9 @@ import { showLobby } from './ui/lobby.js';
 import { showModeSelect } from './ui/modeSelect.js';
 import { showHeroHall } from './ui/heroHall.js';
 import { applyUiArt } from './ui/dom.js';
+import { SfxEngine } from './audio/sfxEngine.js';
+import { openSettings } from './ui/settingsPanel.js';
+import { registerPwa } from './core/pwa.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -52,6 +55,8 @@ async function boot() {
     loadJSON('data/modes.json'),
     loadJSON('data/lobby.json'),
   ]);
+  // v0.7 五系統資料契約（缺檔時分頁仍顯示「即將開放」）
+  const gearContract = await loadJSON('data/gear_contract.json').catch(() => null);
   badge.render(report);
   applyUiArt(assets);
 
@@ -59,6 +64,33 @@ async function boot() {
   const store = new SaveStore({ defaults: { starterJade: gachaCfg.starterJade, starterHeroes: gachaCfg.starterHeroes, starterCopper: progCfg.starter.copper } });
   const save = store.load();
   document.documentElement.dataset.muted = String(!!save.settings.muted);
+  // v0.7 音效：Web Audio 即時合成；不支援時自動無聲
+  const sfx = new SfxEngine({ volume: save.settings.volume ?? 0.7, muted: !!save.settings.muted });
+  const appVersion = assets.manifest?.version || 'dev';
+  // v0.7 PWA：離線快取＋新版本提示
+  const showUpdateBar = (st) => {
+    document.querySelector('.pwa-update')?.remove();
+    const bar = document.createElement('div');
+    bar.className = 'pwa-update';
+    bar.dataset.act = 'pwa-update';
+    const t = document.createElement('span');
+    t.textContent = '新版本已下載完成';
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn btn--action btn--mini';
+    b.textContent = '重新整理';
+    b.dataset.act = 'pwa-reload';
+    b.addEventListener('click', () => st.applyUpdate() || location.reload());
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'btn btn--mini';
+    x.textContent = '稍後';
+    x.addEventListener('click', () => bar.remove());
+    bar.append(t, b, x);
+    document.body.append(bar);
+  };
+  const pwa = registerPwa({ onUpdate: showUpdateBar });
+  pwa.showUpdateBar = showUpdateBar; // 測試／除錯用
   // 存檔裡若有已移除的武將 id，略過不顯示（不刪資料）
   const ownedCards = () => store.data.roster.cards.filter((c) => charById.has(c.heroId));
 
@@ -76,6 +108,8 @@ async function boot() {
   const hud = new BattleHud(document.getElementById('battle-hud'), assets);
   combat.setSpeed(save.settings.speed);
   combat.setAutoCast(save.settings.autoCast);
+  combat.onSfx = (name) => sfx.play(name);
+  combat.sideHudPref = !!save.settings.sideHud;
 
   const persist = () => {
     store.data.gacha = gacha.exportState();
@@ -108,6 +142,8 @@ async function boot() {
   const idle = { update: (_c, dt) => (idleT += dt) };
 
   const currentStage = () => stages.stages.find((x) => x.id === store.data.formation.stageId) || stages.stages[0];
+  /** v0.7：出戰時的共鳴（progression.json resonance.applyToCombat 關閉時為 null） */
+  const runResonance = () => (progCfg.resonance?.applyToCombat ? prog.resonance(ownedCards()) : null);
   const teamCards = () => store.sanitizeFormation().uids.map((u) => store.card(u)).filter(Boolean);
   const hallOpts = { initialTab: 'heroes' };
   /** 依目前編隊直接出戰；隊伍不足時改進編隊畫面。 */
@@ -118,7 +154,7 @@ async function boot() {
     if (f.uids.length < battle.team.min) return sm.change(STATES.FORMATION);
     const stage = currentStage();
     const team = f.uids.map((uid) => ({ card: store.card(uid), hero: charById.get(store.card(uid).heroId) }));
-    lastRun = { team, leaderUid: f.leaderUid, stage };
+    lastRun = { team, leaderUid: f.leaderUid, stage, resonance: runResonance() };
     sm.change(STATES.BATTLE, { newRun: true, ...lastRun });
   };
 
@@ -152,7 +188,28 @@ async function boot() {
           } else if (a === 'gacha') sm.change(STATES.GACHA);
           else if (a === 'formation') sm.change(STATES.FORMATION);
           else if (a === 'modes') sm.change(STATES.MODES);
-          else if (a === 'autoform') {
+          else if (a === 'settings') {
+            openSettings(document.getElementById('screen'), {
+              settings: store.data.settings,
+              version: appVersion,
+              offline: () => pwa.describe(),
+              sfxAvailable: sfx.available,
+              onChange: (key, value) => {
+                const s = store.data.settings;
+                if (key === 'volume') s.volume = sfx.setVolume(value);
+                else if (key === 'muted') {
+                  s.muted = sfx.setMuted(value);
+                  document.documentElement.dataset.muted = String(s.muted);
+                } else if (key === 'sideHud') {
+                  s.sideHud = !!value;
+                  combat.sideHudPref = s.sideHud;
+                  resize();
+                }
+                persist();
+              },
+              onTest: () => sfx.play('skill_heal'),
+            });
+          } else if (a === 'autoform') {
             const f = prog.recommendFormation(ownedCards(), battle.team.max);
             store.data.formation = { ...store.data.formation, ...f };
             persist();
@@ -213,7 +270,7 @@ async function boot() {
             const card = store.card(uid);
             return { card, hero: charById.get(card.heroId) };
           });
-          lastRun = { team, leaderUid: f.leaderUid, stage };
+          lastRun = { team, leaderUid: f.leaderUid, stage, resonance: runResonance() };
           sm.change(STATES.BATTLE, { newRun: true, ...lastRun });
         },
         onBack: () => sm.change(STATES.TITLE),
@@ -238,6 +295,9 @@ async function boot() {
             config: gachaCfg,
             pity: gacha.state.pity,
             pools: gacha.getPools().map((p) => (p.type === 'event' && rot ? { ...p, featured: rot.featured, endsAt: rot.endsAt } : p)),
+            rotation: rot,
+            refunds: gacha.state.refunds,
+            history: gacha.state.history,
           };
         },
         onPull: (poolId, count) => {
@@ -248,6 +308,7 @@ async function boot() {
             return { ...res, message };
           }
           store.data.jade -= res.cost;
+          sfx.play('gacha_pull');
           const results = res.results.map((r) => {
             const isNew = !owned.has(r.heroId);
             owned.add(r.heroId);
@@ -257,6 +318,7 @@ async function boot() {
           persist();
           return { ...res, results };
         },
+        onReveal: (r) => sfx.play(`gacha_${r.rarity}`),
         onBack: () => sm.change(STATES.TITLE),
         onRoster: () => sm.change(STATES.ROSTER),
       });
@@ -278,6 +340,7 @@ async function boot() {
         roles: roles.roles,
         factions,
         prog,
+        contract: gearContract,
         initialTab: opts.initialTab,
         getView: () => {
           const cards = ownedCards();
@@ -300,12 +363,16 @@ async function boot() {
           if (res.ok) {
             store.sanitizeFormation();
             persist();
+            sfx.play('starup');
           }
           return res;
         },
         onLevelUp: (uid, times) => {
           const res = prog.levelUp(store.data, store.card(uid), times);
-          if (res.ok) persist();
+          if (res.ok) {
+            persist();
+            sfx.play('levelup');
+          }
           return res;
         },
         onReset: (uid) => {
@@ -327,15 +394,14 @@ async function boot() {
       screens.hide();
       if (payload.newRun) {
         draft.reset();
-        combat.startRun({ team: payload.team, leaderUid: payload.leaderUid, stage: payload.stage });
+        combat.startRun({ team: payload.team, leaderUid: payload.leaderUid, stage: payload.stage, resonance: payload.resonance });
       }
       hud.show({
         combat,
         settings: store.data.settings,
         onPause: (on) => combat.setPaused(on),
         onMute: (on) => {
-          // 目前尚無音效系統：先存偏好，日後音效模組讀 settings.muted
-          store.data.settings.muted = !!on;
+          store.data.settings.muted = sfx.setMuted(on);
           document.documentElement.dataset.muted = String(!!on);
           persist();
         },
@@ -404,6 +470,7 @@ async function boot() {
         wallPct: summary.wall.maxHp ? summary.wall.hp / summary.wall.maxHp : 0,
       });
       persist();
+      sfx.play(win ? 'victory' : 'defeat');
       screens.showResult({
         summary,
         build: draft.getBuild(),
@@ -432,7 +499,7 @@ async function boot() {
   loop.start();
 
   // 除錯／自動化測試用：在 console 輸入 __game 查看
-  window.__game = { assets, report, sm, combat, draft, gacha, starUp, store, hud, charById, prog, modes, get lastRun() { return lastRun; } };
+  window.__game = { assets, report, sm, combat, draft, gacha, starUp, store, hud, charById, prog, modes, sfx, pwa, version: appVersion, get lastRun() { return lastRun; } };
 }
 
 boot().catch((err) => {

@@ -11,6 +11,7 @@
 
 import { Pool } from '../core/pool.js';
 import { TEAM_BASE, buildHeroStats, computeBonds } from './bondSystem.js';
+import { effectiveLevel } from './progressionSystem.js';
 
 const TAU = Math.PI * 2;
 /** 敵兵繪製高度 = 碰撞半徑 × 此倍率（只影響外觀，不影響碰撞與平衡）。 */
@@ -36,7 +37,9 @@ export function heroLunge(h) {
   return 0;
 }
 export const HUD_RESERVE_SIDE = Object.freeze({ top: 30, bottom: 6, left: 96 });
-export const hudLayoutFor = (w, h) => (h <= HUD_RESERVE_COMPACT.maxHeight && w > h ? 'side' : 'bottom');
+// v0.7：桌機／平板可在設定開啟左側直排（預設關閉，不影響既有驗收）
+export const HUD_RESERVE_SIDE_WIDE = Object.freeze({ top: 46, bottom: 8, left: 124 });
+export const hudLayoutFor = (w, h, preferSide = false) => (w > h && (h <= HUD_RESERVE_COMPACT.maxHeight || preferSide) ? 'side' : 'bottom');
 
 const xpForLevel = (lv) => Math.round(6 + lv * 5 + Math.pow(lv, 1.6));
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -141,6 +144,14 @@ export class CombatSystem {
     this.paused = false;
     /** 繪製圖層開關（截圖／除錯用）；vfx=false 時只畫乾淨人偶 */
     this.layers = { vfx: true };
+    /** v0.7 音效掛勾：(name, info) => void；未設定時不發聲 */
+    this.onSfx = null;
+    /** v0.7 桌機是否也用左側直排武將列（設定頁切換） */
+    this.sideHudPref = false;
+  }
+
+  _sfx(name, info) {
+    if (this.onSfx) this.onSfx(name, info);
   }
 
   // ---- 版面 ---------------------------------------------------------------
@@ -152,8 +163,8 @@ export class CombatSystem {
     v.h = h;
     const W = this.world.w;
     const H = this.world.h;
-    v.hudLayout = hudLayoutFor(w, h);
-    const rs = v.hudLayout === 'side' ? HUD_RESERVE_SIDE : h <= HUD_RESERVE_COMPACT.maxHeight ? HUD_RESERVE_COMPACT : HUD_RESERVE;
+    v.hudLayout = hudLayoutFor(w, h, this.sideHudPref);
+    const rs = v.hudLayout === 'side' ? (h <= HUD_RESERVE_COMPACT.maxHeight ? HUD_RESERVE_SIDE : HUD_RESERVE_SIDE_WIDE) : h <= HUD_RESERVE_COMPACT.maxHeight ? HUD_RESERVE_COMPACT : HUD_RESERVE;
     const top = rs.top;
     const left = rs.left || 0;
     const availW = Math.max(200, w - left);
@@ -176,7 +187,7 @@ export class CombatSystem {
   /**
    * @param {{ team: Array<{card:object, hero:object}>, leaderUid?: number, stage: object }} o
    */
-  startRun({ team, leaderUid, stage }) {
+  startRun({ team, leaderUid, stage, resonance = null }) {
     const { battle, roles, rarityScale, bonds } = this.data;
     this.paused = false;
     this.enemies.releaseAll();
@@ -215,11 +226,16 @@ export class CombatSystem {
     this.heroes = team.map((m, i) => {
       const role = roles[m.hero.role];
       const isLeader = m.card.uid === leader;
-      const stats = buildHeroStats({ card: m.card, hero: m.hero, role, rarityScale, battle, isLeader, growthPerLevel: this.data.progression?.hero?.growthPerLevel ?? 0 });
+      // v0.7 共鳴：等級低於共鳴等級者，以共鳴等級計算戰鬥屬性（存檔等級不變）
+      const lv = effectiveLevel(m.card, resonance);
+      const statCard = lv !== (m.card.level ?? 1) ? { ...m.card, level: lv } : m.card;
+      const stats = buildHeroStats({ card: statCard, hero: m.hero, role, rarityScale, battle, isLeader, growthPerLevel: this.data.progression?.hero?.growthPerLevel ?? 0 });
       const h = {
         idx: i,
         uid: m.card.uid,
         card: m.card,
+        level: lv,
+        resonated: lv > (m.card.level ?? 1),
         hero: m.hero,
         role,
         skill: role?.skill || { type: 'none', name: '—', cooldown: 99 },
@@ -345,6 +361,7 @@ export class CombatSystem {
     while (this.xp >= this.xpNext) {
       this.xp -= this.xpNext;
       this.level++;
+      this._sfx('levelup');
       this.xpNext = xpForLevel(this.level);
       this.pendingLevelUps++;
       for (const h of this.heroes) this._addVfx('levelup_glow', h.x, h.y - 50, 0.6, 40, 150, 0.8);
@@ -514,6 +531,7 @@ export class CombatSystem {
     const spread = 0.13;
     const dmg = h.stats.damage * m.damageMult;
     h.atkFx = ATK_FX;
+    this._sfx('attack');
     for (let i = 0; i < n; i++) {
       const ang = base + (i - (n - 1) / 2) * spread;
       this._spawnProjectile(h, h.x + 24, h.y - 50, ang, dmg, m.pierce, 'bolt_ink', true);
@@ -562,6 +580,7 @@ export class CombatSystem {
     const m = this.mods;
     h.skillT = this.skillCooldown(h);
     h.castFx = CAST_FX;
+    this._sfx(`skill_${sk.type}`, { hero: h.hero.id });
     h.casts++;
     const R = (sk.radius || 120) * m.areaScale;
     const dmg = h.stats.damage * m.damageMult * (sk.damageMult || 1);
@@ -783,6 +802,7 @@ export class CombatSystem {
     const dmg = Math.max(1, Math.round(base * (crit ? m.critMult : 1) * (0.9 + Math.random() * 0.2)));
     e.hp -= dmg;
     e.flash = 0.08;
+    this._sfx('hit');
     const kb = knock * (e.def.boss ? 0.05 : e.def.elite ? 0.15 : e.def.showHp ? 0.5 : 1);
     e.kx += Math.cos(ang) * kb;
     e.ky += Math.sin(ang) * kb * 0.4;

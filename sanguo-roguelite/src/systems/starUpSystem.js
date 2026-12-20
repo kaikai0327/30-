@@ -66,6 +66,7 @@ export class StarUpSystem {
     pool.sort((a, b) => a.stars - b.stars || a.uid - b.uid);
     const used = new Set();
     const missing = [];
+    const reqs = []; // v0.7：每一項材料需求的明細（含不足者與已滿足者）
     const plan = { same: [], faction: [] };
 
     // 同名材料
@@ -74,9 +75,9 @@ export class StarUpSystem {
       const ok = all.filter((c) => !this.protectReason(c, ctx));
       plan.same = ok.slice(0, step.same).map((c) => c.uid);
       plan.same.forEach((u) => used.add(u));
-      if (plan.same.length < step.same) {
-        missing.push(this._miss(`同名「${hero.name}」`, step.same, plan.same.length, all, ctx));
-      }
+      const r = this._req(`同名「${hero.name}」`, step.same, plan.same, all, ctx);
+      reqs.push(r);
+      if (plan.same.length < step.same) missing.push(r);
     }
     // 同陣營指定稀有度材料（不收同名）
     for (const req of step.faction || []) {
@@ -88,12 +89,12 @@ export class StarUpSystem {
       const pick = ok.slice(0, req.count).map((c) => c.uid);
       pick.forEach((u) => used.add(u));
       plan.faction.push(...pick);
-      if (pick.length < req.count) {
-        missing.push(this._miss(`同陣營 ${req.rarity}`, req.count, pick.length, all, ctx));
-      }
+      const r = this._req(`同陣營 ${req.rarity}`, req.count, pick, all, ctx);
+      reqs.push(r);
+      if (pick.length < req.count) missing.push(r);
     }
 
-    const base = { from: target.stars, to: target.stars + 1, awaken: !!step.awaken, plan, missing };
+    const base = { from: target.stars, to: target.stars + 1, awaken: !!step.awaken, plan, missing, reqs };
     if (missing.length) {
       return { ...base, ok: false, reason: 'missing_materials', message: `升星材料不足：${missing.map((m) => m.text).join('；')}` };
     }
@@ -108,6 +109,14 @@ export class StarUpSystem {
     if (inForm) notes.push(`上陣中 ${inForm} 張`);
     const text = `${label} 還差 ${need - have} 張${notes.length ? `（${notes.join('、')}，受保護不可使用）` : ''}`;
     return { label, need, have, locked, inFormation: inForm, text };
+  }
+
+  /** v0.7：需求明細＝_miss 的欄位＋候選卡清單（每張卡的狀態：use 將被使用／spare 可用備品／locked／in_formation）。 */
+  _req(label, need, picked, all, ctx) {
+    const base = this._miss(label, need, picked.length, all, ctx);
+    const set = new Set(picked);
+    const cards = all.map((c) => ({ uid: c.uid, heroId: c.heroId, stars: c.stars, status: set.has(c.uid) ? 'use' : this.protectReason(c, ctx) || 'spare' }));
+    return { ...base, ok: picked.length >= need, cards };
   }
 
   /** 執行升星：成功才會移除材料並提升星數（原子操作）。 */

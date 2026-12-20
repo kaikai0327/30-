@@ -28,9 +28,9 @@
     "capHours": 12
   },
   "resonance": {
-    "_note": "共鳴等級 = 帳號內等級最高的前 topN 位武將中的最低等級。applyToCombat=false：目前只顯示與預留計算，尚未套用到戰鬥數值。",
+    "_note": "共鳴等級 = 帳號內等級最高的前 topN 位武將中的最低等級。applyToCombat=true（v0.7.0）：出戰時等級低於共鳴等級的武將，以共鳴等級計算戰鬥屬性（不改存檔等級、不影響升級花費）。",
     "topN": 5,
-    "applyToCombat": false
+    "applyToCombat": true
   },
   "reserved": {
     "_note": "v0.5 預留欄位（coming_soon）：存檔中每張卡已建立空欄位，之後實作時直接填值",

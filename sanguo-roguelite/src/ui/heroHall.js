@@ -81,6 +81,63 @@ export function showHeroHall(screens, o) {
     return t;
   };
 
+  /** v0.7：升星材料明細表（每項需求：需要／可用／鎖定／上陣＋候選卡狀態） */
+  const STATUS_TXT = { use: '將使用', spare: '可用', locked: '鎖定', in_formation: '上陣中' };
+  const starReqTable = (chk) => {
+    const box = el('div', 'star-reqs');
+    box.dataset.panel = 'star-reqs';
+    if (!chk.reqs?.length) return box;
+    for (const r of chk.reqs) {
+      const line = el('div', `star-req${r.ok ? ' is-ok' : ' is-short'}`);
+      line.dataset.label = r.label;
+      const head = el('div', 'star-req__head');
+      head.append(
+        el('strong', null, r.label),
+        el('span', 'star-req__count', `${Math.min(r.have, r.need)}／${r.need}`),
+        el('span', 'star-req__state', r.ok ? '已備齊' : `還差 ${r.need - r.have}`),
+      );
+      if (r.locked) head.append(el('span', 'star-req__flag star-req__flag--lock', `鎖定 ${r.locked}`));
+      if (r.inFormation) head.append(el('span', 'star-req__flag star-req__flag--form', `上陣 ${r.inFormation}`));
+      const chips = el('div', 'star-req__cards');
+      for (const c of r.cards) {
+        const h = o.characters.get(c.heroId);
+        const chip = el('span', `star-chip star-chip--${c.status}`, `${h?.name || c.heroId} ${c.stars}★・${STATUS_TXT[c.status] || c.status}`);
+        chip.dataset.uid = String(c.uid);
+        chip.dataset.status = c.status;
+        chips.append(chip);
+      }
+      if (!r.cards.length) chips.append(el('span', 'muted', '背包中沒有符合條件的卡'));
+      line.append(head, chips);
+      if (r.locked) line.append(el('p', 'star-req__tip', '提示：鎖定的卡受保護不會被吃；要當材料請先到該卡詳情「解除鎖定」。'));
+      if (r.inFormation) line.append(el('p', 'star-req__tip', '提示：上陣中的卡受保護；先從編隊移除才能當材料。'));
+      box.append(line);
+    }
+    return box;
+  };
+
+  /** v0.7：五系統資料契約檢視（data/gear_contract.json） */
+  const contractView = (sys, card, v) => {
+    const box = el('div', 'contract');
+    box.dataset.contract = sys.id;
+    const u = sys.unlock || {};
+    const cond = [u.playerLevel ? `主公 Lv ${u.playerLevel}` : null, u.stars ? `${u.stars}★` : null].filter(Boolean).join('、') || '—';
+    box.append(el('p', null, `開放條件：${cond}`));
+    if (sys.slots) box.append(el('p', 'muted', `欄位：${sys.slots.map((x) => x.name).join('／')}`));
+    const tbl = el('div', 'contract-fields');
+    for (const f of sys.fields || []) {
+      const r = el('div', 'contract-field');
+      r.append(el('code', null, `card.${sys.saveField}.${f.key}`), el('span', 'contract-type', f.type), el('span', null, f.desc));
+      tbl.append(r);
+    }
+    const cur = card[sys.saveField];
+    box.append(
+      tbl,
+      el('p', 'muted contract-cur', `目前存檔值：card.${sys.saveField} = ${cur == null ? 'null（尚未開放）' : JSON.stringify(cur)}`),
+      el('p', 'muted', `範例：${JSON.stringify(sys.example)}`),
+    );
+    return box;
+  };
+
   const header = (v, title, backFn) => {
     const head = el('div', 'hall-head');
     const back = button(backFn === o.onBack ? '返回主城' : '返回總覽', 'btn--ghost btn--mini', backFn);
@@ -306,8 +363,10 @@ export function showHeroHall(screens, o) {
         lvRow.append(up, up5);
       }
       mid.append(el('h3', 'hd-h', '屬性'), stats, el('h3', 'hd-h', '技能'), skills, lvRow);
-      if (v.resonance.active && card.level < v.resonance.level) {
-        mid.append(el('p', 'hd-res-hint', `共鳴提示：此武將低於共鳴等級 Lv ${v.resonance.level}（共鳴加成目前只顯示，尚未套用到戰鬥）`));
+      if (v.resonance.active && (card.level ?? 1) < v.resonance.level) {
+        const hint = el('p', 'hd-res-hint', `共鳴生效：此武將出戰時以 Lv ${v.resonance.level} 計算戰鬥屬性（存檔等級 Lv ${card.level ?? 1} 不變）`);
+        hint.dataset.resonance = String(v.resonance.level);
+        mid.append(hint);
       }
     } else if (st.sub === 'star') {
       const chk = o.starCheck(card.uid);
@@ -323,16 +382,16 @@ export function showHeroHall(screens, o) {
         el('p', 'hd-stars hd-stars--big', stars(card.stars)),
         el('p', 'muted', `${inForm ? '上陣中（不可當材料）　' : ''}${card.locked ? '已鎖定（不可當材料）' : ''}`),
         el('p', `starup-msg ${chk.ok ? 'is-ok' : 'is-warn'}`, chk.message),
+        starReqTable(chk),
         el('p', 'muted', '材料規則：鎖定或上陣中的卡一律不會被吃；同陣營材料不收同名卡。等級上限隨星數提高。'),
         row('actions actions--left', up),
       );
     } else {
       const t = SUBTABS.find((x) => x.id === st.sub);
-      mid.append(
-        el('h3', 'hd-h', t.name),
-        el('div', 'hd-soon', '即將開放'),
-        el('p', 'muted', `已在存檔建立預留欄位 card.${t.id}，功能開放後直接接上。`),
-      );
+      mid.append(el('h3', 'hd-h', t.name), el('div', 'hd-soon', '即將開放'));
+      const sys = o.contract?.systems?.find((x) => x.id === t.id);
+      if (sys) mid.append(contractView(sys, card, v));
+      else mid.append(el('p', 'muted', `已在存檔建立預留欄位 card.${t.id}，功能開放後直接接上。`));
     }
     if (st.flash) mid.append(el('p', `notice ${st.flash.ok ? 'is-ok' : ''}`, st.flash.ok && st.sub === 'star' ? `升星成功：${st.flash.message}` : st.flash.message));
 

@@ -1,0 +1,113 @@
+/* v0.7.0：設定面板、PWA 更新列、桌機左側直排、招募逐張揭示／紀錄／卡池詳情、升星材料明細、五系統契約。 */
+
+/* ── 主城設定鈕 ── */
+.lobby-gear {
+  width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--gold-mid, #d9b25a); cursor: pointer;
+  font: 900 15px var(--serif); color: #fffdf2; text-shadow: 0 1px 0 #0d3a28;
+  background: radial-gradient(circle at 35% 30%, var(--jade-hi, #4fbf8a), var(--jade-mid, #2f8f6a) 60%, var(--jade-lo, #1f5f46));
+  box-shadow: 0 0 0 2px var(--paper-hi, #fffaf0), 0 2px 5px rgba(0, 0, 0, 0.25);
+}
+.lobby-gear:active { transform: scale(0.94); }
+
+/* ── 設定面板 ── */
+.settings-box { width: min(460px, 92vw); display: grid; gap: 12px; }
+.settings-line { display: grid; grid-template-columns: 9em 1fr auto auto; align-items: center; gap: 8px 10px; }
+.settings-label { font-weight: 700; }
+.settings-hint { grid-column: 1 / -1; font-size: 12px; color: var(--ink-soft); margin-top: -6px; }
+.settings-range { width: 100%; accent-color: var(--jade-mid, #2f8f6a); }
+.settings-val { min-width: 3em; text-align: right; font-size: 13px; }
+.settings-toggle {
+  grid-column: 2 / span 1; justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px;
+  border-radius: 999px; border: 0; cursor: pointer; font: 700 13px var(--serif); color: #fffdf2;
+  background: #8a8378; box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.2);
+}
+.settings-toggle__knob { width: 20px; height: 20px; border-radius: 50%; background: #fffdf2; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); }
+.settings-toggle.is-on { background: var(--jade-mid, #2f8f6a); box-shadow: inset 0 0 0 1.5px var(--gold-mid, #d9b25a); }
+.settings-meta { font-size: 12px; }
+
+/* ── PWA 新版本提示 ── */
+.pwa-update {
+  position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 10px;
+  padding: 8px 12px 8px 16px; border-radius: 6px; font: 700 14px var(--serif); color: #fffdf2;
+  background: linear-gradient(180deg, #24584a, #173b31); box-shadow: inset 0 0 0 1.5px var(--gold-mid, #d9b25a), 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+
+/* ── 桌機左側直排（設定開啟時；手機橫放規則在 v06.css） ── */
+@media (min-height: 521px) {
+  .bhud.bhud--side .bhud-bar {
+    left: 0; top: 46px; bottom: 0; right: auto; width: 118px; height: auto;
+    flex-direction: column; justify-content: center; gap: 6px; padding: 6px;
+    background: linear-gradient(90deg, rgba(244, 236, 216, 0.94) 75%, rgba(244, 236, 216, 0));
+  }
+  .bhud.bhud--side .hero-slot { width: 104px; flex: 0 1 auto; }
+}
+
+/* ── 招募：分頁、逐張揭示 ── */
+.gacha-views { display: flex; gap: 6px; margin: 0 0 8px; }
+.gacha-views .hd-sub, .gacha-filter .hd-sub { padding: 4px 14px; font-size: 13px; }
+.tc.is-pending { cursor: default; }
+.tc-cover {
+  position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; border-radius: 6px; overflow: hidden;
+  background: linear-gradient(160deg, #8f2a18, #5a1a0e); box-shadow: inset 0 0 0 2px var(--gold-mid, #d9b25a), inset 0 0 0 5px rgba(255, 230, 170, 0.35);
+}
+.tc-cover--event { background: linear-gradient(160deg, #233f78, #121f40); }
+.tc-cover__img { width: 100%; height: 100%; object-fit: cover; }
+.tc-cover__seal { font: 900 34px var(--serif); color: #f6dfa6; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.4); }
+.tc.is-revealed { animation: tc-reveal 0.32s ease-out; }
+.tc.is-revealed.pull--SSR, .tc.is-revealed.pull--UR { animation: tc-reveal-big 0.5s ease-out; }
+@keyframes tc-reveal { from { transform: rotateY(90deg) scale(0.9); } to { transform: none; } }
+@keyframes tc-reveal-big { 0% { transform: rotateY(90deg) scale(0.9); } 60% { transform: scale(1.08); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tc.is-revealed { animation: none !important; } }
+
+/* ── 招募紀錄 ── */
+.gacha-filter { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0; }
+.gacha-history { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; max-height: 42vh; overflow: auto; padding: 2px; }
+.tc--mini .tc-name { font-size: 11px; }
+.tc--mini .tc-role { width: 18px; height: 18px; }
+.tc-time { display: block; text-align: center; font-size: 10px; color: var(--ink-soft); }
+
+/* ── 卡池詳情 ── */
+.gacha-box { margin: 8px 0; padding: 8px 12px; text-align: left; background: rgba(255, 250, 238, 0.85); box-shadow: inset 0 0 0 1px rgba(217, 178, 90, 0.7); border-radius: 4px; }
+.gacha-box p { margin: 3px 0; }
+.gacha-pityline { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px 12px; align-items: center; margin: 6px 0; }
+.gacha-pityline strong { grid-column: 1 / -1; font-size: 13px; }
+.gacha-bar { display: grid; gap: 2px; font-size: 12px; }
+.gacha-bar__track { height: 6px; border-radius: 3px; background: rgba(43, 42, 40, 0.15); overflow: hidden; }
+.gacha-bar__track i { display: block; height: 100%; background: linear-gradient(90deg, var(--jade-hi, #4fbf8a), var(--gold-mid, #d9b25a)); }
+.gacha-guar { font-size: 12px; color: var(--ink-soft); }
+.gacha-guar.is-on { color: #b8321f; font-weight: 900; }
+.gacha-refund { font-size: 13px; }
+
+/* ── 升星材料明細 ── */
+.star-reqs { display: grid; gap: 6px; margin: 6px 0; }
+.star-req { padding: 6px 10px; border-radius: 4px; background: rgba(255, 250, 238, 0.9); box-shadow: inset 3px 0 0 var(--jade-mid, #2f8f6a), inset 0 0 0 1px rgba(217, 178, 90, 0.6); }
+.star-req.is-short { box-shadow: inset 3px 0 0 #b8321f, inset 0 0 0 1px rgba(217, 178, 90, 0.6); }
+.star-req__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 13px; }
+.star-req__count { font-weight: 900; }
+.star-req.is-short .star-req__state { color: #b8321f; font-weight: 700; }
+.star-req.is-ok .star-req__state { color: var(--jade-mid, #2f8f6a); font-weight: 700; }
+.star-req__flag { padding: 0 6px; border-radius: 3px; font-size: 11px; color: #fff; background: var(--ink); }
+.star-req__flag--form { background: #b8321f; }
+.star-req__cards { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.star-chip { padding: 1px 7px; border-radius: 3px; font-size: 12px; background: #fffdf7; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15); }
+.star-chip--use { background: #dff3e7; box-shadow: inset 0 0 0 1px var(--jade-mid, #2f8f6a); }
+.star-chip--locked { background: #ece8df; color: #6b6458; }
+.star-chip--in_formation { background: #f7e1da; color: #8f2a18; }
+.star-req__tip { margin: 4px 0 0; font-size: 12px; color: var(--ink-soft); }
+
+/* ── 五系統契約 ── */
+.contract { display: grid; gap: 4px; font-size: 13px; text-align: left; }
+.contract-fields { display: grid; gap: 3px; }
+.contract-field { display: grid; grid-template-columns: minmax(12em, auto) 7em 1fr; gap: 8px; padding: 3px 6px; background: rgba(255, 250, 238, 0.85); border-radius: 3px; }
+.contract-field code { font-size: 12px; }
+.contract-type { color: var(--jade-lo, #1f5f46); font-size: 12px; }
+@media (max-width: 520px) { .contract-field { grid-template-columns: 1fr; } .gacha-pityline { grid-template-columns: 1fr; } .settings-line { grid-template-columns: 7em 1fr auto; } }
+
+/* 招募分頁／篩選用 button() 產生（帶 .btn）：不套按鈕底板，沿用 hd-sub 切角宣紙 */
+.btn.hd-sub, .ui-btn_secondary_paper .btn.hd-sub {
+  --b-h: auto; min-height: 0; border: 0; border-image: none; letter-spacing: 0.06em;
+  clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
+}
+.ui-btn_secondary_paper .btn.hd-sub:not(.is-active) {
+  background: radial-gradient(ellipse at 30% 10%, rgba(255, 255, 255, 0.8), transparent 60%), linear-gradient(180deg, var(--paper-hi), var(--paper-lo));
+}

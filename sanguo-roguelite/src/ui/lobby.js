@@ -91,6 +91,14 @@ export function showLobby(screens, { nav, getView, onAction, onStart, onCollectI
     // 右上：貨幣
     const cur = el('div', 'lobby-cur');
     cur.append(el('span', 'cur cur--jade', `玉璽 ${fmtNum(v.jade)}`), el('span', 'cur cur--copper', `銅幣 ${fmtNum(v.copper)}`));
+    // v0.7：設定（音量／靜音／桌機左側直排）
+    const gear = el('button', 'lobby-gear', '設');
+    gear.type = 'button';
+    gear.dataset.act = 'settings';
+    gear.title = '設定';
+    gear.setAttribute('aria-label', '設定');
+    gear.addEventListener('click', () => onAction('settings'));
+    cur.append(gear);
 
     // 左側導覽
     const side = el('nav', 'lobby-side');

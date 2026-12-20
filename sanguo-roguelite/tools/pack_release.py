@@ -26,8 +26,11 @@ import sys
 import zipfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_sw  # noqa: E402  v0.7：打包前先更新 precache.json 與 sw.js 版本
+
 ROOT = Path(__file__).resolve().parent.parent
-INCLUDE = ["index.html", "styles", "src", "data", "assets"]
+INCLUDE = ["index.html", "manifest.webmanifest", "sw.js", "precache.json", "icons", "styles", "src", "data", "assets"]
 EXCLUDE_SUFFIX = {".pyc", ".DS_Store"}
 MAX_PARTS = 3
 
@@ -67,6 +70,7 @@ def main() -> int:
     # zip 檔頭與目錄有額外開銷，裝箱時預留 2%
     budget = int(limit * 0.98)
 
+    build_sw.main()
     version = json.loads((ROOT / "assets/manifest.json").read_text(encoding="utf-8")).get("version", "dev")
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -86,7 +90,8 @@ def main() -> int:
     parts_meta = []
     if size <= limit:
         parts_meta.append({"file": single.name, "bytes": size, "sha256": sha256(single), "files": len(files)})
-        print(f"單一壓縮包 {single.name}：{size / 1048576:.2f}MB（上限 {args.limit_mb}MB）")
+        print(f"單一壓縮包 {single.name}：{size / 1048576:.2f}MB（{size:,} bytes，上限 {args.limit_mb}MB）")
+        print(f"  SHA-256 {parts_meta[-1]['sha256']}")
     else:
         single.unlink()
         # 以壓縮後大小估算（逐檔壓縮量測），大檔優先的首次適配裝箱
@@ -110,7 +115,7 @@ def main() -> int:
             print(f"[錯誤] 需要 {len(bins)} 個分割檔才能符合 {args.limit_mb}MB 上限（最多 {MAX_PARTS} 個），請先瘦身素材。", file=sys.stderr)
             return 3
         # manifest 與入口檔一定放在 part1，方便先部署骨架
-        key = {ROOT / "index.html", ROOT / "assets/manifest.json"}
+        key = {ROOT / "index.html", ROOT / "assets/manifest.json", ROOT / "sw.js", ROOT / "precache.json", ROOT / "manifest.webmanifest"}
         for i, b in enumerate(bins):
             if i and any(f in key for f in b):
                 moving = [f for f in b if f in key]
@@ -123,7 +128,7 @@ def main() -> int:
                 print(f"[錯誤] {p.name} 實際 {sz / 1048576:.2f}MB 仍超過上限", file=sys.stderr)
                 return 4
             parts_meta.append({"file": p.name, "bytes": sz, "sha256": sha256(p), "files": len(b), "paths": [f.relative_to(ROOT).as_posix() for f in sorted(b)]})
-            print(f"{p.name}：{sz / 1048576:.2f}MB，{len(b)} 個檔案")
+            print(f"{p.name}：{sz / 1048576:.2f}MB（{sz:,} bytes），{len(b)} 個檔案\n  SHA-256 {parts_meta[-1]['sha256']}")
 
     index = {
         "version": version,

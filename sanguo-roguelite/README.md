@@ -1,6 +1,15 @@
-# 三國・割草錄（v0.6.1 卡牌感與戰鬥特效分層）
+# 三國・割草錄（v0.7.0 音效・養成深化・PWA 離線）
 
 三國題材「多將守線 × 割草肉鴿」。純 HTML + ES Modules，免建置、免安裝套件。
+
+v0.7.0（零新增圖檔依賴；樣式在 `styles/v07.css`）：
+- **音效**（`src/audio/sfxEngine.js`）：Web Audio 即時合成五聲音階音效，不載入任何音檔——普攻、命中、五職能技能、升級、抽卡（依稀有度）、升星、勝／敗、UI。同類音效節流、同時發聲上限 24。瀏覽器沒有 Web Audio 時靜默降級。
+- **設定面板**（主城右上齒輪）：音量、靜音、桌機左側直排武將列（預設關閉，不影響既有版面）；寫入存檔 `settings.volume / muted / sideHud`，並顯示版本與離線狀態。
+- **共鳴入戰鬥**：`progression.json resonance.applyToCombat=true`，出戰武將等級取 max(自身, 共鳴等級)，存檔等級不變；詳情頁顯示提示。
+- **升星明細**：每項材料需求列出候選卡與狀態（將使用／備品／鎖定／上陣中）及解鎖提示。
+- **招募**：十連蓋牌逐張翻開（SSR 以上停頓較久）、略過鍵（空白／Enter）；歷史紀錄依稀有度與卡池篩選；卡池詳情顯示 7 天輪替、各池保底進度、輪替返還（refunds）紀錄。
+- **五系統資料契約**（`data/gear_contract.json`）：裝備／命格／絕技／聖獸／錦衣的存檔欄位、解鎖條件、欄位說明，詳情頁分頁顯示。
+- **PWA**：`manifest.webmanifest`、`sw.js`（素材 cache-first、程式與資料 network-first）、`precache.json`（`tools/build_sw.py` 依檔案雜湊產生版本號）；新版本下載後顯示「重新整理」提示列。
 
 v0.6.1 依 Gemini「非戰鬥乾淨卡牌感與戰鬥特效分層」指令包（`styles/v061.css`）：
 - **非戰鬥去常駐特效**：主城站位移除發光光圈（改平面陣色地影＋1.2% 呼吸縮放）；卡片稀有度只換框色、不加外發光。
@@ -84,6 +93,9 @@ styles/main.css          國風彩墨樣式
 styles/v05.css           v0.5 主城／副本海報／武將大廳（含手機直橫式）
 styles/v06.css           v0.6 國風按鈕元件、分頁、戰鬥徽章、橫放左側武將列、三選一槽位
 styles/v061.css          v0.6.1 統一卡牌元件、主城去光圈
+styles/v07.css           v0.7 設定面板、招募揭示／歷史／詳情、升星明細、契約分頁、更新提示列
+manifest.webmanifest     v0.7 PWA 安裝資訊（icons/app.svg）
+sw.js / precache.json    v0.7 Service Worker 與預快取清單（build_sw.py 產生）
 assets/manifest.json     資產登記＋fallback 設定（顏色、尺寸、錨點）
 data/                    純資料（可整表替換，不必改程式）
   characters.json        48 位武將（第 1 批 32＋第 2 批 16）、稀有度倍率、unlockPhase
@@ -99,11 +111,15 @@ data/                    純資料（可整表替換，不必改程式）
   progression.json       v0.5 養成數值（等級、戰力、掛機、共鳴、新手銅幣）
   modes.json             v0.5 副本矩陣（分頁、海報、勝敗獎勵）
   lobby.json             v0.5 主城導覽（開放／即將開放）
+  gear_contract.json     v0.7 裝備／命格／絕技／聖獸／錦衣資料契約
 src/core/
   assetLoader.js         讀 manifest、缺圖降級、載入報表
   gameLoop.js            狀態機＋固定步長主迴圈（re-export Pool）
   pool.js                物件池
   saveStore.js           存檔（localStorage＋雲端介面）
+  pwa.js                 v0.7 Service Worker 註冊與版本更新
+src/audio/
+  sfxEngine.js           v0.7 Web Audio 合成音效
 src/systems/
   combatSystem.js        左守右攻戰鬥（陣型、防線、敵潮、攔截、技能、倍速、自動放招）
   bondSystem.js          羈絆計算、武將數值（稀有度×星級×主帥）
@@ -117,13 +133,15 @@ src/ui/
   modeSelect.js          v0.5 副本矩陣（斜切海報）
   heroHall.js            v0.5 武將總覽／圖鑑／快捷升星／詳情
   dom.js                 共用 DOM 小工具、toast、獎勵圖示
+  settingsPanel.js       v0.7 設定面板
   battleHud.js           戰鬥底部武將列＋倍速／自動放招面板
   assetBadge.js          缺圖提示（主城／副本／武將大廳時移到右下角）
 src/main.js              組裝與狀態註冊
 tools/validate_assets.mjs 缺圖清單（Node）
 tools/import_gpt_assets.py GPT 原圖匯入（去背、轉 WebP、合併 manifest）
+tools/build_sw.py        v0.7 產生 precache.json 與 sw.js 版本
 tools/pack_release.py    打包（單檔 ≤ 30MB，超過自動分割 part1～3）
-tools/tests/             v3_acceptance（52 項）、v05_acceptance（59 項）、v06_acceptance（27 項）、v061_acceptance（16 項）、balance_sim
+tools/tests/             v3_acceptance（52 項）、v05_acceptance（59 項）、v06_acceptance（27 項）、v061_acceptance（16 項）、v07_acceptance（39 項）、balance_sim
 ```
 
 狀態機：`title（主城）→ modes（副本）→ battle ⇄ levelup_draft → result → title／modes／formation`；隊伍不足 3 人時改進 `formation`；`title ⇄ gacha`、`title ⇄ roster（武將大廳）`、`title ⇄ formation`。
@@ -134,7 +152,7 @@ tools/tests/             v3_acceptance（52 項）、v05_acceptance（59 項）�
 python3 tools/pack_release.py          # 輸出 dist/sanguo-roguelite-v<版本>.zip
 ```
 
-超過 30MB 時自動拆成 `part1`～`part3`（每個都是可獨立解壓的 zip，保留原始路徑），並產生 `release_index.json`（每個 part 的檔案、大小、SHA-256）。全部解壓到同一資料夾即可還原，`manifest.json` 路徑不需修改；任何單一素材本身超過上限會直接報錯。
+打包前會自動執行 `build_sw.py` 更新離線快取清單，並印出每個檔案的大小與 SHA-256。超過 30MB 時自動拆成 `part1`～`part3`（每個都是可獨立解壓的 zip，保留原始路徑），並產生 `release_index.json`（每個 part 的檔案、大小、SHA-256）。全部解壓到同一資料夾即可還原，`manifest.json` 路徑不需修改；任何單一素材本身超過上限會直接報錯。
 
 ## 效能護欄
 

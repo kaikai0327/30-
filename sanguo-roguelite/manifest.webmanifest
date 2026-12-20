@@ -1,0 +1,15 @@
+{
+  "name": "三國・割草錄",
+  "short_name": "三國割草",
+  "description": "三國題材多將守線 × 割草肉鴿",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4ecd8",
+  "theme_color": "#1f6f4f",
+  "lang": "zh-Hant",
+  "icons": [
+    { "src": "icons/app.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

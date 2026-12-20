@@ -1,0 +1,74 @@
+{
+  "version": "0.7.0",
+  "_comment": "五個養成系統的資料契約（v0.7.0 只建立契約與分頁佔位，尚未影響戰鬥數值）。存檔欄位已在 v0.5.0 建立（card.<saveField> 預設 null）；開放時依這份契約寫入，舊存檔不需遷移。stat 名稱沿用 buildHeroStats 的屬性鍵。",
+  "statKeys": ["damage", "maxHp", "armor", "attackInterval", "critChance", "skillCooldownMult"],
+  "systems": [
+    {
+      "id": "equips",
+      "name": "裝備",
+      "saveField": "equips",
+      "unlock": { "playerLevel": 5 },
+      "shape": "object",
+      "slots": [
+        { "id": "weapon", "name": "兵器" },
+        { "id": "armor", "name": "甲冑" },
+        { "id": "mount", "name": "坐騎" },
+        { "id": "token", "name": "信物" }
+      ],
+      "fields": [
+        { "key": "<slot>.itemId", "type": "string", "desc": "裝備 id（之後的 data/equips.json）" },
+        { "key": "<slot>.level", "type": "int", "desc": "強化等級 0～20" },
+        { "key": "<slot>.stats", "type": "{stat:number}", "desc": "主屬性與副屬性（加算）" }
+      ],
+      "example": { "weapon": { "itemId": "eq_qinglong_blade", "level": 3, "stats": { "damage": 4 } }, "armor": null, "mount": null, "token": null }
+    },
+    {
+      "id": "fate",
+      "name": "命格",
+      "saveField": "fate",
+      "unlock": { "stars": 2 },
+      "shape": "object",
+      "fields": [
+        { "key": "nodes", "type": "string[]", "desc": "已點亮的命格節點 id（天、地、人三線，每線 6 節）" },
+        { "key": "points", "type": "int", "desc": "未使用的命格點" }
+      ],
+      "example": { "nodes": ["tian_1", "di_1"], "points": 1 }
+    },
+    {
+      "id": "ultimate",
+      "name": "絕技",
+      "saveField": "ultimate",
+      "unlock": { "stars": 5 },
+      "shape": "object",
+      "fields": [
+        { "key": "skillId", "type": "string", "desc": "絕技 id；預設依職能（v0.5.2 九天雷符等秘笈圖示保留給這裡）" },
+        { "key": "level", "type": "int", "desc": "絕技等級 1～5" }
+      ],
+      "example": { "skillId": "ult_jiutian_thunder", "level": 1 }
+    },
+    {
+      "id": "beast",
+      "name": "聖獸",
+      "saveField": "beast",
+      "unlock": { "playerLevel": 15 },
+      "shape": "object",
+      "fields": [
+        { "key": "beastId", "type": "string", "desc": "青龍／白虎／朱雀／玄武／麒麟" },
+        { "key": "bond", "type": "int", "desc": "契合度 0～100，影響加成比例" }
+      ],
+      "example": { "beastId": "qinglong", "bond": 20 }
+    },
+    {
+      "id": "outfit",
+      "name": "錦衣",
+      "saveField": "outfit",
+      "unlock": { "stars": 1 },
+      "shape": "object",
+      "fields": [
+        { "key": "skinId", "type": "string", "desc": "外觀 id；對應 manifest chars 的替換 key（純外觀，不加屬性）" },
+        { "key": "owned", "type": "string[]", "desc": "已擁有的外觀 id" }
+      ],
+      "example": { "skinId": null, "owned": [] }
+    }
+  ]
+}

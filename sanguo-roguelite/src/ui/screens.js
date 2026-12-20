@@ -286,21 +286,92 @@ export class Screens {
    * @param {{ characters:Map<string,object>, getView:()=>object, onPull:(poolId:string, count:number)=>object, onBack:()=>void, onRoster:()=>void }} o
    *   getView() → { jade, pools:[{id,name,type,featured?:string[],endsAt?:number}], pity:{[poolId]:{sinceSSR,sinceUR,guaranteeFeatured}}, config }
    */
-  showGacha({ characters, getView, onPull, onBack, onRoster }) {
+  /**
+   * 招募（v0.7：十連逐張揭示＋略過、紀錄篩選、輪替／保底／返還面板）。
+   * @param {{ characters:Map<string,object>, getView:()=>object, onPull:(pool:string,n:number)=>object,
+   *           onReveal?:(r:object)=>void, onBack:()=>void, onRoster:()=>void }} o
+   */
+  showGacha({ characters, getView, onPull, onReveal = () => {}, onBack, onRoster }) {
     let poolId = 'standard';
     let last = null;
+    let view = 'pull'; // pull | history | detail
+    let revealed = 0;
+    let timer = null;
+    const hist = { rarity: 'all', pool: 'all' };
+    const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const RARITY_RANK = { SR: 1, SSR: 2, UR: 3 };
+    const stopReveal = () => {
+      clearTimeout(timer);
+      timer = null;
+    };
     const panel = el('div', 'panel panel--gacha');
     const body = el('div');
-    const render = () => {
-      const v = getView();
-      const pool = v.pools.find((p) => p.id === poolId) || v.pools[0];
-      const pity = v.pity[pool.id] || { sinceSSR: 0, sinceUR: 0, guaranteeFeatured: false };
+    let resultEl = null;
+
+    // ---- 逐張揭示 ----
+    const flip = (i) => {
+      const node = resultEl?.children[i];
+      if (!node) return;
+      node.classList.remove('is-pending');
+      node.classList.add('is-revealed');
+      node.querySelector('.tc-cover')?.remove();
+    };
+    const step = () => {
+      if (!last?.ok || revealed >= last.results.length) return finish();
+      const r = last.results[revealed];
+      flip(revealed);
+      onReveal(r);
+      revealed++;
+      if (revealed >= last.results.length) return finish();
+      // SSR 以上多停一拍
+      timer = setTimeout(step, RARITY_RANK[r.rarity] >= 2 ? 520 : 200);
+    };
+    const finish = () => {
+      stopReveal();
+      panel.querySelector('[data-act="skip-reveal"]')?.remove();
+      panel.classList.remove('is-revealing');
+    };
+    const skip = () => {
+      if (!last?.ok) return;
+      stopReveal();
+      const rest = last.results.slice(revealed);
+      for (let i = revealed; i < last.results.length; i++) flip(i);
+      revealed = last.results.length;
+      // 略過時只播一次最高稀有度的揭示音
+      const best = rest.reduce((a, b) => (!a || RARITY_RANK[b.rarity] > RARITY_RANK[a.rarity] ? b : a), null);
+      if (best) onReveal(best);
+      finish();
+    };
+
+    const resultCard = (r, pending) => {
+      const h = characters.get(r.heroId);
+      const c = this._heroCard(h, null, { badge: r.isNew ? 'NEW' : r.featured ? 'UP' : null });
+      c.classList.add(`pull--${r.rarity}`);
+      c.dataset.rarity = r.rarity;
+      if (pending) {
+        c.classList.add('is-pending');
+        const cover = el('span', `tc-cover tc-cover--${poolId}`);
+        const back = artImg(this.assets, 'cards', POOL_CARDBACK[poolId], 'tc-cover__img');
+        if (back) cover.append(back);
+        else cover.append(el('span', 'tc-cover__seal', '令'));
+        c.append(cover);
+      }
+      return c;
+    };
+
+    const fmtDate = (t) => {
+      const d = new Date(t);
+      return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    };
+
+    const renderPull = (v, pool, pity) => {
       const tabs = row(
         'tabs',
         ...v.pools.map((p) => {
           const b = button(p.name, `tab${p.id === pool.id ? ' is-active' : ''}`, () => {
             poolId = p.id;
             last = null;
+            stopReveal();
             render();
           });
           b.dataset.pool = p.id;
@@ -327,12 +398,14 @@ export class Screens {
         const days = Math.max(0, Math.ceil((pool.endsAt - Date.now()) / 86400000));
         info.append(el('p', 'gacha-featured', `本期 UP：${names}（剩 ${days} 天）${pity.guaranteeFeatured ? '・下一隻 UR 必為 UP' : ''}`));
       }
-      const btns = row(
-        'actions',
-        button('單抽', 'btn--action', () => doPull(1)),
-        button('十連', 'btn--action', () => doPull(10)),
-      );
+      const btns = row('actions', button('單抽', 'btn--action', () => doPull(1)), button('十連', 'btn--action', () => doPull(10)));
+      if (timer) {
+        const sk = button('略過', 'btn--ghost', skip);
+        sk.dataset.act = 'skip-reveal';
+        btns.prepend(sk);
+      }
       const result = el('div', 'gacha-result');
+      resultEl = result;
       if (last?.ok && last.results.length >= 10) {
         result.classList.add('gacha-result--ten');
         const glow = this.assets.get('bg', 'gacha_glow');
@@ -340,31 +413,148 @@ export class Screens {
       }
       if (last) {
         if (!last.ok) result.append(el('p', 'notice', last.message));
-        else
-          result.append(
-            ...last.results.map((r) => {
-              const h = characters.get(r.heroId);
-              const c = this._heroCard(h, null, { badge: r.isNew ? 'NEW' : r.featured ? 'UP' : null });
-              c.classList.add(`pull--${r.rarity}`);
-              return c;
-            }),
-          );
+        else result.append(...last.results.map((r, i) => resultCard(r, i >= revealed)));
       }
-      body.replaceChildren(tabs, info, btns, result);
+      return [tabs, info, btns, result];
+    };
+
+    const renderHistory = (v) => {
+      const all = [...(v.history || [])].reverse();
+      const pick = (key, opts) =>
+        row(
+          `gacha-filter gacha-filter--${key}`,
+          ...opts.map(([id, name]) => {
+            const b = button(name, `hd-sub${hist[key] === id ? ' is-active' : ''}`, () => {
+              hist[key] = id;
+              render();
+            });
+            b.dataset.filter = `${key}:${id}`;
+            return b;
+          }),
+        );
+      const list = all.filter((x) => (hist.rarity === 'all' || x.rarity === hist.rarity) && (hist.pool === 'all' || x.pool === hist.pool));
+      const counts = { UR: 0, SSR: 0, SR: 0 };
+      for (const x of all) counts[x.rarity] = (counts[x.rarity] || 0) + 1;
+      const grid = el('div', 'gacha-history');
+      for (const x of list.slice(0, 60)) {
+        const h = characters.get(x.heroId);
+        if (!h) continue;
+        const c = this._heroCard(h, null, {});
+        c.classList.add('tc--mini', `pull--${x.rarity}`);
+        c.dataset.rarity = x.rarity;
+        c.dataset.pool = x.pool;
+        c.append(el('span', 'tc-time', fmtDate(x.at)));
+        grid.append(c);
+      }
+      if (!list.length) grid.append(el('p', 'muted', all.length ? '沒有符合篩選的紀錄。' : '尚無招募紀錄。'));
+      return [
+        el('p', 'muted', `最近 ${all.length} 筆（最多保留 200 筆）・UR ${counts.UR}／SSR ${counts.SSR}／SR ${counts.SR}`),
+        pick('rarity', [['all', '全部'], ['UR', 'UR'], ['SSR', 'SSR'], ['SR', 'SR']]),
+        pick('pool', [['all', '全部卡池'], ...v.pools.map((p) => [p.id, p.name])]),
+        el('p', 'muted gacha-history__count', `符合 ${list.length} 筆${list.length > 60 ? '（顯示最近 60 筆）' : ''}`),
+        grid,
+      ];
+    };
+
+    const renderDetail = (v) => {
+      const out = [];
+      const rot = v.rotation;
+      const ev = v.pools.find((p) => p.type === 'event');
+      if (rot && ev?.rotation) {
+        const names = (ids) => (ids || []).map((id) => characters.get(id)?.name || id).join('、');
+        const list = ev.rotation.featured;
+        const days = ev.rotation.days || 7;
+        const start = rot.endsAt - days * 86400000;
+        const left = Math.max(0, rot.endsAt - Date.now());
+        const box = el('div', 'gacha-box gacha-rot');
+        box.dataset.panel = 'rotation';
+        box.append(
+          el('h3', 'hd-h', `限時招募・第 ${rot.index + 1} 期（每 ${days} 天輪替）`),
+          el('p', null, `本期 UP：${names(rot.featured)}`),
+          el('p', 'muted', `${fmtDate(start)} ～ ${fmtDate(rot.endsAt)}・剩 ${Math.floor(left / 86400000)} 天 ${Math.floor((left % 86400000) / 3600000)} 小時`),
+          el('p', 'muted', `下期 UP：${names(list[(rot.index + 1) % list.length])}`),
+        );
+        out.push(box);
+      }
+      const pityBox = el('div', 'gacha-box gacha-pitybox');
+      pityBox.dataset.panel = 'pity';
+      pityBox.append(el('h3', 'hd-h', '保底進度'));
+      for (const p of v.pools) {
+        const pt = v.pity[p.id] || { sinceSSR: 0, sinceUR: 0, guaranteeFeatured: false, total: 0 };
+        const bar = (label, n, max) => {
+          const b = el('div', 'gacha-bar');
+          const fill = el('i');
+          fill.style.width = `${Math.min(100, (n / max) * 100).toFixed(1)}%`;
+          b.append(el('span', null, `${label} ${n}/${max}`), el('span', 'gacha-bar__track'));
+          b.lastChild.append(fill);
+          return b;
+        };
+        const line = el('div', 'gacha-pityline');
+        line.dataset.pool = p.id;
+        line.append(
+          el('strong', null, `${p.name}（累計 ${pt.total || 0} 抽）`),
+          bar('小保底', pt.sinceSSR, v.config.pity.ssrEvery),
+          bar('大保底', pt.sinceUR, v.config.pity.urAt),
+        );
+        if (p.type === 'event') line.append(el('span', `gacha-guar${pt.guaranteeFeatured ? ' is-on' : ''}`, pt.guaranteeFeatured ? '下一隻 UR 必為 UP' : 'UP 保底未觸發（UR 歪了才觸發）'));
+        pityBox.append(line);
+      }
+      out.push(pityBox);
+      const ref = el('div', 'gacha-box gacha-refunds');
+      ref.dataset.panel = 'refunds';
+      ref.append(el('h3', 'hd-h', '輪替返還紀錄'));
+      const refunds = [...(v.refunds || [])].reverse();
+      if (!refunds.length) ref.append(el('p', 'muted', '尚無返還紀錄。輪替換期時，若上期有未出 UR 的累積抽數會記錄在這裡。'));
+      for (const r of refunds) ref.append(el('p', 'gacha-refund', `${r.rotationId}・未出 UR ${r.pullsWithoutUR} 抽・返還玉璽 ${r.refundJade}・${fmtDate(r.at)}`));
+      ref.append(el('p', 'muted', `目前返還比例：每抽 ${v.config.rotationRefund?.jadePerPityPull ?? 0} 玉璽（沿用 v0.3 待定值）`));
+      out.push(ref);
+      return out;
+    };
+
+    const render = () => {
+      const v = getView();
+      const pool = v.pools.find((p) => p.id === poolId) || v.pools[0];
+      const pity = v.pity[pool.id] || { sinceSSR: 0, sinceUR: 0, guaranteeFeatured: false };
+      const views = el('nav', 'gacha-views');
+      for (const [id, name] of [['pull', '招募'], ['history', '紀錄'], ['detail', '卡池詳情']]) {
+        const b = button(name, `hd-sub${view === id ? ' is-active' : ''}`, () => {
+          if (view === 'pull' && id !== 'pull') skip();
+          view = id;
+          render();
+        });
+        b.dataset.view = id;
+        views.append(b);
+      }
+      const content = view === 'history' ? renderHistory(v) : view === 'detail' ? renderDetail(v) : renderPull(v, pool, pity);
+      body.replaceChildren(views, ...content);
     };
     const doPull = (n) => {
+      stopReveal();
       last = onPull(poolId, n);
+      revealed = 0;
       render();
+      if (!last?.ok) return;
+      if (reduced || last.results.length < 2) {
+        skip();
+        return;
+      }
+      panel.classList.add('is-revealing');
+      timer = setTimeout(step, 120);
+      render(); // 顯示「略過」
     };
     render();
     panel.append(
       el('h2', 'section-title', '招募'),
       body,
-      row('actions', button('返回', 'btn--ghost', onBack), button('武將／升星', '', onRoster)),
+      row('actions', button('返回', 'btn--ghost', () => (stopReveal(), onBack())), button('武將／升星', '', () => (stopReveal(), onRoster()))),
     );
     this._mount('screen--gacha', panel);
     this._setKeys((e) => {
       if (e.code === 'Escape') onBack();
+      else if ((e.code === 'Space' || e.code === 'Enter') && timer) {
+        e.preventDefault();
+        skip();
+      }
     });
   }
 
