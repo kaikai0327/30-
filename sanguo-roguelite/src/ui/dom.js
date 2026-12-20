@@ -53,3 +53,17 @@ export function rewardChip(kind, amount) {
   c.append(el('i', null, names[kind] || '?'), el('b', null, `×${fmtNum(amount)}`));
   return c;
 }
+
+/** 選配美術：有真圖才回傳 <img>，缺圖回傳 null（呼叫端保留文字版）。 */
+export function artImg(assets, cat, key, cls = null) {
+  const r = assets?.get(cat, key);
+  if (!r || !r.ok) return null;
+  const img = el('img', cls);
+  img.src = r.url;
+  img.alt = '';
+  img.draggable = false;
+  return img;
+}
+
+/** 招募池 → 卡背 key（v0.5.2 暫定：常駐＝點將台、限時＝秘籍閣）。 */
+export const POOL_CARDBACK = { standard: 'cardback_dianjiang', event: 'cardback_mijige' };

@@ -3,7 +3,7 @@
 // 詳情：左大立繪（左右切換、戰力、重置、底部上陣列）｜中屬性＋三技能槽＋升級｜右垂直子分頁
 //       （武將、升星已接通；裝備、命格、絕技、聖獸、錦衣為預留）。
 
-import { el, row, button, stars, fmtNum, ROLE_ICON, toast } from './dom.js';
+import { el, row, button, stars, fmtNum, ROLE_ICON, toast, artImg } from './dom.js';
 
 const RARITY_ORDER = { UR: 0, SSR: 1, SR: 2, TBD: 3 };
 const SKILL_DESC = {
@@ -265,13 +265,20 @@ export function showHeroHall(screens, o) {
       const stats = el('div', 'hd-stats');
       stats.append(stat('攻擊', s.atk, nextS?.atk, 'atk'), stat('生命', s.hp, nextS?.hp, 'hp'), stat('防禦', s.def, nextS?.def, 'def'));
       const skills = el('div', 'hd-skills');
-      const slot = (kind, title, desc, open) => {
+      const slot = (kind, title, desc, open, iconKey = null) => {
         const d = el('div', `hd-skill${open ? '' : ' is-locked'}`);
-        d.append(el('i', null, kind), el('strong', null, title), el('span', null, desc));
+        const ic = el('i', null, kind);
+        const art = iconKey && artImg(assets, 'icons', iconKey);
+        if (art) {
+          ic.replaceChildren(art);
+          ic.classList.add('has-art');
+          ic.title = kind;
+        }
+        d.append(ic, el('strong', null, title), el('span', null, desc));
         return d;
       };
       skills.append(
-        slot('招式', role?.skill?.name || '—', SKILL_DESC[role?.skill?.type] || '', true),
+        slot('招式', role?.skill?.name || '—', SKILL_DESC[role?.skill?.type] || '', true, role?.skill?.type ? `icon_skill_${role.skill.type}` : null),
         slot('覺醒', card.appearanceStage ? '覺醒・外觀已解鎖' : '覺醒', card.appearanceStage ? '5★ 覺醒，覺醒外觀圖交付後自動套用。' : '升到 5★ 解鎖。', !!card.appearanceStage),
         slot('天賦', '天賦', '即將開放。', false),
       );

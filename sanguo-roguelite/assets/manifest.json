@@ -1050,6 +1050,13 @@
         0.5,
         1
       ]
+    },
+    "gacha_glow": {
+      "path": "bg/gacha_glow.webp",
+      "faction": "neutral",
+      "label": "十連金光",
+      "optional": true,
+      "mode": "fixed"
     }
   },
   "vfx": {
@@ -1168,11 +1175,86 @@
       "faction": "neutral",
       "tint": "#5e8f8a",
       "label": "堅固"
+    },
+    "card_lingqi": {
+      "path": "cards/card_lingqi.webp",
+      "faction": "neutral",
+      "label": "兵法令旗",
+      "optional": true
+    },
+    "card_nuzhen": {
+      "path": "cards/card_nuzhen.webp",
+      "faction": "neutral",
+      "label": "連弩陣圖",
+      "optional": true
+    },
+    "card_huoji": {
+      "path": "cards/card_huoji.webp",
+      "faction": "neutral",
+      "label": "火計策卷",
+      "optional": true
+    },
+    "card_tongqiang": {
+      "path": "cards/card_tongqiang.webp",
+      "faction": "neutral",
+      "label": "銅牆陣盤",
+      "optional": true
+    },
+    "cardback_dianjiang": {
+      "path": "cards/cardback_dianjiang.webp",
+      "faction": "neutral",
+      "label": "點將台",
+      "optional": true
+    },
+    "cardback_mijige": {
+      "path": "cards/cardback_mijige.webp",
+      "faction": "neutral",
+      "label": "秘籍閣",
+      "optional": true
     }
   },
   "_conventions": {
     "facing": "chars 原圖朝向；left＝原圖面向左（敵兵依 GPT 規格面向左，程式不再翻轉），省略＝面向右",
     "orient": "vfx 方向性：right＝沿飛行方向旋轉（原圖須朝右）；up＝固定不旋轉；省略＝無方向，隨機旋轉",
     "optional": "選配素材：缺圖時不計入缺圖 badge"
+  },
+  "icons": {
+    "_note": "v0.5.2 法術秘笈圖示（1:1 透明底，256x256）。icon_skill_<技能 type> 對應 roles.json 五職能技能；icon_secret_* 預留給絕技／天賦。全部選配：缺圖時前端用文字，不計入缺圖數。",
+    "icon_skill_sweep": {
+      "path": "icons/icon_skill_sweep.webp",
+      "faction": "neutral",
+      "label": "青龍刀印",
+      "optional": true
+    },
+    "icon_skill_fireburst": {
+      "path": "icons/icon_skill_fireburst.webp",
+      "faction": "neutral",
+      "label": "赤焰火陣",
+      "optional": true
+    },
+    "icon_skill_shockwave": {
+      "path": "icons/icon_skill_shockwave.webp",
+      "faction": "neutral",
+      "label": "玄武盾印",
+      "optional": true
+    },
+    "icon_skill_volley": {
+      "path": "icons/icon_skill_volley.webp",
+      "faction": "neutral",
+      "label": "萬箭羽印",
+      "optional": true
+    },
+    "icon_skill_heal": {
+      "path": "icons/icon_skill_heal.webp",
+      "faction": "neutral",
+      "label": "青囊玉葫",
+      "optional": true
+    },
+    "icon_secret_thunder": {
+      "path": "icons/icon_secret_thunder.webp",
+      "faction": "neutral",
+      "label": "九天雷符",
+      "optional": true
+    }
   }
 }

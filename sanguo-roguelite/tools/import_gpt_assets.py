@@ -15,6 +15,9 @@
   - 技能特效        <VFX_KEYS 其一>.png                            例：slash_ink.png
   - 兵法／錦囊卡面  card_<名稱>.png                                例：card_fenlie.png
   - 防線木柵（選配）wall_palisade.png
+  - 法術秘笈圖示    icon_<名稱>.png（1:1 透明底）              例：icon_skill_heal.png → assets/icons/
+  - 招募卡背        cardback_<名稱>.png（5:7）                 例：cardback_dianjiang.png
+  - 十連金光底紋    gacha_glow.png（16:9）
   透明底 PNG 直接使用；若交來的是不透明底（宣紙／白底），自動用四邊洪水填充去背。
 
 每位武將輸出兩份：
@@ -58,6 +61,7 @@ VFX_KEYS = {"bolt_ink", "hit_spark", "ink_puff", "slash_ink", "fire_burst", "shi
 ENEMY_KEYS = {"grunt", "runner", "brute", "elite", "boss"}
 ENEMY_HEIGHT = 256
 VFX_SIZE = 256
+ICON_SIZE = 256
 CARD_SIZE = (360, 504)  # 5:7
 WALL_HEIGHT = 720
 
@@ -160,6 +164,14 @@ def classify(p: Path):
         return ("card", m.group(1))
     if name == "wall_palisade.png":
         return ("wall", "wall_palisade")
+    m = re.fullmatch(r"(icon_[a-z_]+)\.png", name)
+    if m:
+        return ("icon", m.group(1))
+    m = re.fullmatch(r"(cardback_[a-z]+)\.png", name)
+    if m:
+        return ("card", m.group(1))
+    if name == "gacha_glow.png":
+        return ("glow", "gacha_glow")
     m = re.fullmatch(r"char_(shu|wei|wu|qun)_([a-z]+)_idle\.png", name)
     if m:
         return ("char", m.group(1), m.group(2))
@@ -223,7 +235,7 @@ def main(argv):
             entry.update({"path": f"bg/{key}.webp", "mode": "fixed", "w": img.width, "h": img.height, "faction": key.split("_")[1]})
             manifest["bg"][key] = entry
             print(f"  底圖 {key}")
-        elif c[0] in ("enemy", "vfx", "card", "wall"):
+        elif c[0] in ("enemy", "vfx", "card", "wall", "icon", "glow"):
             kind, key = c
             if key in seen:
                 continue
@@ -239,6 +251,14 @@ def main(argv):
                 img = fit_square(trim(to_alpha(src), pad=2), VFX_SIZE)
                 save_webp(img, ASSETS / "vfx" / f"{key}.webp", 85, dry)
                 manifest.setdefault("vfx", {}).setdefault(key, {"faction": "neutral", "label": key})["path"] = f"vfx/{key}.webp"
+            elif kind == "icon":
+                img = fit_square(trim(to_alpha(src), pad=2), ICON_SIZE)
+                save_webp(img, ASSETS / "icons" / f"{key}.webp", 88, dry)
+                manifest.setdefault("icons", {}).setdefault(key, {"faction": "neutral", "label": key, "optional": True})["path"] = f"icons/{key}.webp"
+            elif kind == "glow":
+                img = cover_crop(src.convert("RGB"), (1672, 941))
+                save_webp(img, ASSETS / "bg" / f"{key}.webp", 82, dry)
+                manifest["bg"].setdefault(key, {"faction": "neutral", "label": "十連金光", "optional": True, "mode": "fixed"})["path"] = f"bg/{key}.webp"
             elif kind == "card":
                 img = cover_crop(src.convert("RGB"), CARD_SIZE)
                 save_webp(img, ASSETS / "cards" / f"{key}.webp", 82, dry)

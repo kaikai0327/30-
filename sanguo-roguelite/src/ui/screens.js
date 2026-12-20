@@ -1,7 +1,7 @@
 // DOM 介面層：標題、編隊（選將＋選關）、招募、武將／升星、三選一、結算。
 // 只負責顯示與回呼，不持有遊戲狀態；需要重繪時由回呼回傳最新資料。
 
-import { rewardChip } from './dom.js';
+import { rewardChip, artImg, POOL_CARDBACK } from './dom.js';
 
 const RARITY_ORDER = { UR: 0, SSR: 1, SR: 2, TBD: 3 };
 const ROLE_NAMES_FALLBACK = { vanguard: '猛將', strategist: '謀士', guard: '虎衛', tactician: '奇佐', medic: '醫官' };
@@ -292,13 +292,20 @@ export class Screens {
       const pity = v.pity[pool.id] || { sinceSSR: 0, sinceUR: 0, guaranteeFeatured: false };
       const tabs = row(
         'tabs',
-        ...v.pools.map((p) =>
-          button(p.name, `tab${p.id === pool.id ? ' is-active' : ''}`, () => {
+        ...v.pools.map((p) => {
+          const b = button(p.name, `tab${p.id === pool.id ? ' is-active' : ''}`, () => {
             poolId = p.id;
             last = null;
             render();
-          }),
-        ),
+          });
+          b.dataset.pool = p.id;
+          const back = artImg(this.assets, 'cards', POOL_CARDBACK[p.id], 'tab__back');
+          if (back) {
+            b.prepend(back);
+            b.classList.add('tab--art');
+          }
+          return b;
+        }),
       );
       const info = el('div', 'gacha-info');
       info.append(el('p', null, `玉璽 ${v.jade.toLocaleString()}・單抽 ${v.config.cost.single}・十連 ${v.config.cost.ten}`));
@@ -321,6 +328,11 @@ export class Screens {
         button('十連', 'btn--primary', () => doPull(10)),
       );
       const result = el('div', 'gacha-result');
+      if (last?.ok && last.results.length >= 10) {
+        result.classList.add('gacha-result--ten');
+        const glow = this.assets.get('bg', 'gacha_glow');
+        if (glow.ok) result.style.backgroundImage = `url("${glow.url}")`;
+      }
       if (last) {
         if (!last.ok) result.append(el('p', 'notice', last.message));
         else

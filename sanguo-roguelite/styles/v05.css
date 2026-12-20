@@ -416,3 +416,11 @@
   background: rgba(251, 246, 234, 0.9); border: 2px dashed var(--ink-soft);
 }
 .lobby-empty p { margin: 0; font-size: 16px; letter-spacing: 0.2em; color: var(--ink-soft); }
+
+/* v0.5.2 選配美術（有圖才套用；缺圖維持文字版） */
+.hd-skill i.has-art { background: radial-gradient(circle, #fffdf7 40%, color-mix(in srgb, var(--gold) 30%, #fffdf7)); padding: 2px; }
+.hd-skill i.has-art img { width: 100%; height: 100%; object-fit: contain; }
+.hero-slot__skillicon { width: 14px; height: 14px; margin-right: 2px; vertical-align: -2px; object-fit: contain; }
+.tab--art { display: inline-flex; align-items: center; gap: 6px; padding-left: 6px; }
+.tab__back { width: 22px; height: 31px; object-fit: cover; border-radius: 3px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); }
+.gacha-result--ten { padding: 10px; border-radius: 12px; background: radial-gradient(circle at 50% 40%, rgba(255, 226, 150, 0.55), rgba(201, 150, 46, 0.15) 70%) center / cover no-repeat; }

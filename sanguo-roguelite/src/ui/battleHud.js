@@ -4,6 +4,8 @@
 // 快捷鍵：1～5 施放對應武將技能、F 切換倍速、A 切換自動放招。
 // 每秒只刷新約 10 次，且只在數值改變時寫 DOM。
 
+import { artImg } from './dom.js';
+
 function el(tag, cls, text) {
   const n = document.createElement(tag);
   if (cls) n.className = cls;
@@ -66,6 +68,8 @@ export class BattleHud {
       const key = el('span', 'hero-slot__key', String(i + 1));
       const name = el('span', 'hero-slot__name', `${h.isLeader ? '帥・' : ''}${h.hero.name}`);
       const skill = el('span', 'hero-slot__skill', h.skill.name);
+      const ic = artImg(this.assets, 'icons', `icon_skill_${h.skill.type}`, 'hero-slot__skillicon');
+      if (ic) skill.prepend(ic);
       const status = el('span', 'hero-slot__status', '');
       const hp = el('span', 'hero-slot__hp');
       const hpFill = el('i');
