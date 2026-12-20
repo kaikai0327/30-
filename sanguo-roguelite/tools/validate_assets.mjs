@@ -28,6 +28,10 @@ for (const cat of ['chars', 'bg', 'vfx', 'cards']) {
   for (const [key, entry] of Object.entries(manifest[cat] || {})) {
     if (key.startsWith('_')) continue;
     const hit = found(entry.path);
+    if (entry.optional) {
+      rows.push({ key, path: entry.path, found: hit, optional: true });
+      continue; // 選配素材不計入缺圖
+    }
     total++;
     if (!hit) missing++;
     rows.push({ key, path: entry.path, found: hit });
@@ -39,9 +43,10 @@ if (process.argv.includes('--json')) {
   console.log(JSON.stringify({ total, missing, result }, null, 2));
 } else {
   for (const [cat, rows] of Object.entries(result)) {
-    const ok = rows.filter((r) => r.found).length;
-    console.log(`\n[${cat}] ${ok}/${rows.length}`);
-    for (const r of rows) console.log(`  ${r.found ? '✓' : '✗'} ${r.key.padEnd(18)} assets/${r.found || r.path}`);
+    const req = rows.filter((r) => !r.optional);
+    const ok = req.filter((r) => r.found).length;
+    console.log(`\n[${cat}] ${ok}/${req.length}`);
+    for (const r of rows) console.log(`  ${r.found ? '✓' : r.optional ? '·' : '✗'} ${r.key.padEnd(18)} assets/${r.found || r.path}${r.optional ? '（選配）' : ''}`);
   }
   console.log(`\n合計：已放入 ${total - missing}/${total}，缺 ${missing}`);
 }

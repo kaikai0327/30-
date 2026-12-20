@@ -9,6 +9,11 @@
   - 武將（中文命名）<陣營中文>_<武將名>.png        例：蜀漢_關羽.png（需在 CN_NAMES 有對照）
   - 戰場底圖        bg_<陣營>_<名稱>.png           例：bg_shu_cuiye.png
   - 其他對照        EXTRA_FILES 中列出的檔名（概念圖、技能圖示）
+  - 敵兵            enemy_<grunt|runner|brute|elite|boss>.png     （v0.3 補圖包，面向左）
+  - 技能特效        <VFX_KEYS 其一>.png                            例：slash_ink.png
+  - 兵法／錦囊卡面  card_<名稱>.png                                例：card_fenlie.png
+  - 防線木柵（選配）wall_palisade.png
+  透明底 PNG 直接使用；若交來的是不透明底（宣紙／白底），自動用四邊洪水填充去背。
 
 每位武將輸出兩份：
   assets/chars/portrait/char_<f>_<name>.webp   UI 用立繪（保留宣紙底，448x560）
@@ -45,6 +50,13 @@ EXTRA_FILES = {
     "東吳_周瑜_火燒連營.png": ("bg", "concept_wu_huoshao", "bg/concept_wu_huoshao.webp", 1672, "火燒連營"),
     "蜀漢_關羽_翡翠青龍斬.png": ("cards", "skill_shu_guanyu_qinglong", "cards/skill_shu_guanyu_qinglong.webp", 512, "翡翠青龍斬"),
 }
+
+VFX_KEYS = {"bolt_ink", "hit_spark", "ink_puff", "slash_ink", "fire_burst", "shield_ring", "arrow_ink", "heal_ring", "levelup_glow"}
+ENEMY_KEYS = {"grunt", "runner", "brute", "elite", "boss"}
+ENEMY_HEIGHT = 256
+VFX_SIZE = 256
+CARD_SIZE = (360, 504)  # 5:7
+WALL_HEIGHT = 720
 
 PORTRAIT_SIZE = (448, 560)
 SPRITE_HEIGHT = 320
@@ -96,6 +108,34 @@ def resize_rgba(img: Image.Image, size) -> Image.Image:
     return img.convert("RGBa").resize(size, Image.LANCZOS).convert("RGBA")
 
 
+def to_alpha(img: Image.Image) -> Image.Image:
+    """已有透明背景就沿用；四邊幾乎不透明（宣紙／白底）時才去背。"""
+    if img.mode in ("RGBA", "LA", "P"):
+        rgba = img.convert("RGBA")
+        a = np.asarray(rgba.getchannel("A"))
+        border = np.concatenate([a[0], a[-1], a[:, 0], a[:, -1]])
+        if (border < 250).mean() > 0.5:
+            return rgba
+    return cutout(img)
+
+
+def fit_square(img: Image.Image, size: int) -> Image.Image:
+    """等比縮進正方形並置中（特效主體置中，繪製尺寸才一致）。"""
+    k = size / max(img.width, img.height)
+    small = resize_rgba(img, (max(1, round(img.width * k)), max(1, round(img.height * k))))
+    canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    canvas.paste(small, ((size - small.width) // 2, (size - small.height) // 2), small)
+    return canvas
+
+
+def cover_crop(img: Image.Image, size) -> Image.Image:
+    tw, th = size
+    k = max(tw / img.width, th / img.height)
+    r = img.resize((round(img.width * k), round(img.height * k)), Image.LANCZOS)
+    x, y = (r.width - tw) // 2, (r.height - th) // 2
+    return r.crop((x, y, x + tw, y + th))
+
+
 def save_webp(img: Image.Image, path: Path, quality: int, dry: bool) -> None:
     if dry:
         return
@@ -107,6 +147,16 @@ def classify(p: Path):
     name = p.name
     if name in EXTRA_FILES:
         return ("extra",) + EXTRA_FILES[name]
+    m = re.fullmatch(r"enemy_([a-z]+)\.png", name)
+    if m and m.group(1) in ENEMY_KEYS:
+        return ("enemy", f"enemy_{m.group(1)}")
+    if name[:-4] in VFX_KEYS and name.endswith(".png"):
+        return ("vfx", name[:-4])
+    m = re.fullmatch(r"(card_[a-z]+)\.png", name)
+    if m:
+        return ("card", m.group(1))
+    if name == "wall_palisade.png":
+        return ("wall", "wall_palisade")
     m = re.fullmatch(r"char_(shu|wei|wu|qun)_([a-z]+)_idle\.png", name)
     if m:
         return ("char", m.group(1), m.group(2))
@@ -164,6 +214,33 @@ def main(argv):
             entry.update({"path": f"bg/{key}.webp", "mode": "fixed", "w": img.width, "h": img.height, "faction": key.split("_")[1]})
             manifest["bg"][key] = entry
             print(f"  底圖 {key}")
+        elif c[0] in ("enemy", "vfx", "card", "wall"):
+            kind, key = c
+            if key in seen:
+                continue
+            seen[key] = p
+            src = Image.open(p)
+            if kind == "enemy":
+                img = trim(to_alpha(src))
+                img = resize_rgba(img, (round(img.width * ENEMY_HEIGHT / img.height), ENEMY_HEIGHT))
+                save_webp(img, ASSETS / "chars" / "enemy" / f"{key}.webp", 85, dry)
+                e = manifest["chars"].setdefault(key, {"faction": "enemy", "label": key})
+                e.update({"path": f"chars/enemy/{key}.webp", "facing": "left", "anchor": [0.5, 0.97]})
+            elif kind == "vfx":
+                img = fit_square(trim(to_alpha(src), pad=2), VFX_SIZE)
+                save_webp(img, ASSETS / "vfx" / f"{key}.webp", 85, dry)
+                manifest.setdefault("vfx", {}).setdefault(key, {"faction": "neutral", "label": key})["path"] = f"vfx/{key}.webp"
+            elif kind == "card":
+                img = cover_crop(src.convert("RGB"), CARD_SIZE)
+                save_webp(img, ASSETS / "cards" / f"{key}.webp", 82, dry)
+                manifest["cards"].setdefault(key, {"faction": "neutral", "label": key})["path"] = f"cards/{key}.webp"
+            else:
+                img = trim(to_alpha(src))
+                img = resize_rgba(img, (round(img.width * WALL_HEIGHT / img.height), WALL_HEIGHT))
+                save_webp(img, ASSETS / "bg" / f"{key}.webp", 85, dry)
+                manifest["bg"].setdefault(key, {"faction": "neutral", "label": "防線", "optional": True})
+                manifest["bg"][key].update({"path": f"bg/{key}.webp", "anchor": [0.5, 1]})
+            print(f"  {kind:<5} {key}")
         else:
             _, cat, key, rel, maxw, label = c
             seen[key] = p

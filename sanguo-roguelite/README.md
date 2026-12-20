@@ -34,7 +34,9 @@ python3 tools/import_gpt_assets.py <解壓後的資料夾> [<資料夾2> ...]
 ```
 
 會自動：武將輸出 UI 立繪（`chars/portrait/`）＋去背戰鬥圖（`chars/<陣營>/`）、底圖轉 WebP，並合併進 manifest。
-檔名規則：`char_<陣營>_<拼音>_idle.png`、`<陣營中文>_<武將名>.png`、`bg_<陣營>_<名稱>.png`。原始 PNG 不進 repo。
+檔名規則：`char_<陣營>_<拼音>_idle.png`、`<陣營中文>_<武將名>.png`、`bg_<陣營>_<名稱>.png`、`enemy_<grunt|runner|brute|elite|boss>.png`、特效 `<bolt_ink|hit_spark|…>.png`、卡面 `card_<名稱>.png`、選配 `wall_palisade.png`。透明底 PNG 直接使用；不透明底（宣紙／白底）自動去背。原始 PNG 不進 repo。
+
+manifest 約定（`_conventions`）：`facing:"left"` 表示原圖面向左（敵兵）；vfx `orient:"right"` 會沿飛行方向旋轉、`"up"` 固定不轉；`optional:true` 為選配素材，缺圖不計入 badge。
 
 **已處理好的圖 → 直接放檔**：
 

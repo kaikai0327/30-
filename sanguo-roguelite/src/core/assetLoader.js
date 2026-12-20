@@ -496,6 +496,11 @@ export class AssetLoader {
   _store(rec) {
     this.records.set(`${rec.category}/${rec.key}`, rec);
     const r = this.report;
+    if (rec.entry?.optional) {
+      // 選配素材（例：美術版防線木柵）：不計入總數與缺圖，程式有內建畫法
+      (r.optional ??= []).push({ key: rec.key, ok: rec.ok });
+      return;
+    }
     const bc = (r.byCategory[rec.category] ??= { total: 0, loaded: 0, missing: 0 });
     r.total++;
     bc.total++;

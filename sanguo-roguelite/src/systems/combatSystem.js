@@ -805,7 +805,9 @@ export class CombatSystem {
     v.s0 = s0;
     v.s1 = s1;
     v.a0 = a0;
-    v.rot = Math.random() * TAU;
+    // 有方向的特效（橫掃向右、升級向上）不隨機旋轉；見 manifest vfx.orient
+    const orient = this.assets.get('vfx', key).entry?.orient;
+    v.rot = orient ? 0 : Math.random() * TAU;
   }
 
   _shake(mag, dur) {
@@ -882,6 +884,20 @@ export class CombatSystem {
     const w = this.wall;
     const { laneTop, laneBottom } = this.world;
     const ratio = w.hp / w.maxHp;
+    const art = this.assets.get('bg', 'wall_palisade');
+    if (art.ok) {
+      // 美術版木柵（選配）：底部對齊可走區下緣，高度涵蓋整條防線
+      const hgt = laneBottom - laneTop + 140;
+      const wid = (art.nw / art.nh) * hgt;
+      ctx.drawImage(art.image, w.x - wid / 2, laneBottom + 20 - hgt, wid, hgt);
+      if (w.flash > 0 || ratio < 0.3) {
+        ctx.globalAlpha = w.flash > 0 ? 0.35 : 0.15;
+        ctx.fillStyle = '#c8452c';
+        ctx.fillRect(w.x - wid / 2, laneBottom + 20 - hgt, wid, hgt);
+        ctx.globalAlpha = 1;
+      }
+      return;
+    }
     // 地面陰影帶
     ctx.fillStyle = 'rgba(43,42,40,0.12)';
     ctx.fillRect(w.x - 30, laneTop - 10, 44, laneBottom - laneTop + 20);
@@ -1009,7 +1025,9 @@ export class CombatSystem {
   _drawEnemy(ctx, e) {
     const bob = e.state === 'march' ? -Math.abs(Math.sin(e.bob)) * 3 : Math.sin(e.bob * 0.5) * 1.5;
     const lunge = e.state !== 'march' && e.atkT < 0.15 ? -8 : 0;
-    this.assets.draw(ctx, 'chars', e.def.assetKey, e.x + lunge, e.y + bob, { height: e.r * 2.8, flipX: true });
+    // 敵人一律面向左（防線方向）；manifest facing:"left" 表示原圖已面向左，不需翻轉
+    const flip = this.assets.get('chars', e.def.assetKey).entry?.facing !== 'left';
+    this.assets.draw(ctx, 'chars', e.def.assetKey, e.x + lunge, e.y + bob, { height: e.r * 2.8, flipX: flip });
     if (e.flash > 0) {
       ctx.globalAlpha = 0.75;
       ctx.fillStyle = '#ffffff';

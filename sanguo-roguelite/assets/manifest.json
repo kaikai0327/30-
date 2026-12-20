@@ -91,22 +91,42 @@
     "enemy_grunt": {
       "path": "chars/enemy/enemy_grunt.webp",
       "faction": "enemy",
-      "label": "兵"
+      "label": "兵",
+      "facing": "left",
+      "anchor": [
+        0.5,
+        0.92
+      ]
     },
     "enemy_runner": {
       "path": "chars/enemy/enemy_runner.webp",
       "faction": "enemy",
-      "label": "騎"
+      "label": "騎",
+      "facing": "left",
+      "anchor": [
+        0.5,
+        0.92
+      ]
     },
     "enemy_brute": {
       "path": "chars/enemy/enemy_brute.webp",
       "faction": "enemy",
-      "label": "力"
+      "label": "力",
+      "facing": "left",
+      "anchor": [
+        0.5,
+        0.92
+      ]
     },
     "enemy_elite": {
       "path": "chars/enemy/enemy_elite.webp",
       "faction": "enemy",
-      "label": "將"
+      "label": "將",
+      "facing": "left",
+      "anchor": [
+        0.5,
+        0.92
+      ]
     },
     "char_wei_simayi": {
       "path": "chars/wei/char_wei_simayi.webp",
@@ -975,7 +995,12 @@
     "enemy_boss": {
       "path": "chars/enemy/enemy_boss.webp",
       "faction": "enemy",
-      "label": "帥"
+      "label": "帥",
+      "facing": "left",
+      "anchor": [
+        0.5,
+        0.92
+      ]
     }
   },
   "bg": {
@@ -1015,13 +1040,24 @@
       "h": 941,
       "faction": "wu",
       "walkTop": 0.26
+    },
+    "wall_palisade": {
+      "path": "bg/wall_palisade.webp",
+      "faction": "neutral",
+      "label": "防線",
+      "optional": true,
+      "anchor": [
+        0.5,
+        1
+      ]
     }
   },
   "vfx": {
     "bolt_ink": {
       "path": "vfx/bolt_ink.webp",
       "faction": "neutral",
-      "label": "普攻彈"
+      "label": "普攻彈",
+      "orient": "right"
     },
     "hit_spark": {
       "path": "vfx/hit_spark.webp",
@@ -1036,7 +1072,8 @@
     "slash_ink": {
       "path": "vfx/slash_ink.webp",
       "faction": "shu",
-      "label": "橫掃"
+      "label": "橫掃",
+      "orient": "right"
     },
     "fire_burst": {
       "path": "vfx/fire_burst.webp",
@@ -1051,7 +1088,8 @@
     "arrow_ink": {
       "path": "vfx/arrow_ink.webp",
       "faction": "neutral",
-      "label": "箭雨"
+      "label": "箭雨",
+      "orient": "right"
     },
     "heal_ring": {
       "path": "vfx/heal_ring.webp",
@@ -1061,7 +1099,8 @@
     "levelup_glow": {
       "path": "vfx/levelup_glow.webp",
       "faction": "qun",
-      "label": "升級"
+      "label": "升級",
+      "orient": "up"
     }
   },
   "cards": {
@@ -1130,5 +1169,10 @@
       "tint": "#5e8f8a",
       "label": "堅固"
     }
+  },
+  "_conventions": {
+    "facing": "chars 原圖朝向；left＝原圖面向左（敵兵依 GPT 規格面向左，程式不再翻轉），省略＝面向右",
+    "orient": "vfx 方向性：right＝沿飛行方向旋轉（原圖須朝右）；up＝固定不旋轉；省略＝無方向，隨機旋轉",
+    "optional": "選配素材：缺圖時不計入缺圖 badge"
   }
 }
