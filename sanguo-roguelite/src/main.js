@@ -79,7 +79,7 @@ async function boot() {
       idleT += dt;
     },
     render() {
-      combat.renderBackdrop(ctx, idleT);
+      combat.renderBackdrop(ctx, idleT, 'concept_wu_huoshao');
     },
   });
 
@@ -104,7 +104,7 @@ async function boot() {
       idleT += dt;
     },
     render() {
-      combat.renderBackdrop(ctx, idleT);
+      combat.renderBackdrop(ctx, idleT, stages.stages[0].bgKey);
     },
   });
 

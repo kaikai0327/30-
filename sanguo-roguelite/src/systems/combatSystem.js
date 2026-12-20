@@ -126,12 +126,41 @@ export class CombatSystem {
     this.spawnAcc = 0;
     this.eliteIdx = 0;
     this.banner = null;
+    this.arena = null;
   }
 
   setView(w, h) {
     this.view.w = w;
     this.view.h = h;
     this.view.zoom = clamp(Math.min(w, h) / 720, 0.62, 1.1);
+  }
+
+  // ---- 固定構圖戰場（manifest bg.mode = "fixed"） -----------------------------
+
+  /** 底圖為固定構圖時，戰場是有邊界的競技場；缺圖或非 fixed 時回傳 null（無限拼接地面）。 */
+  _arenaFor(stage) {
+    const rec = this.assets.get('bg', stage.bgKey);
+    if (!rec.ok || rec.entry.mode !== 'fixed') return null;
+    const scale = rec.entry.arenaScale || 1.6;
+    const W = rec.nw * scale;
+    const H = rec.nh * scale;
+    return { rec, W, H, x0: -W / 2, x1: W / 2, y0: -H / 2, y1: H / 2, walkTop: -H / 2 + H * (rec.entry.walkTop || 0) };
+  }
+
+  _clampToArena(o, r) {
+    const a = this.arena;
+    if (!a) return;
+    o.x = clamp(o.x, a.x0 + r, a.x1 - r);
+    o.y = clamp(o.y, a.walkTop + r * 0.5, a.y1 - r * 0.5);
+  }
+
+  _clampCamera() {
+    const a = this.arena;
+    if (!a) return;
+    const hw = this.view.w / 2 / this.view.zoom;
+    const hh = this.view.h / 2 / this.view.zoom;
+    this.cam.x = a.W <= hw * 2 ? 0 : clamp(this.cam.x, a.x0 + hw, a.x1 - hw);
+    this.cam.y = a.H <= hh * 2 ? 0 : clamp(this.cam.y, a.y0 + hh, a.y1 - hh);
   }
 
   // ---- 開局 ---------------------------------------------------------------
@@ -151,13 +180,20 @@ export class CombatSystem {
       boltTimer: 0.3, skillTimer: role.skill.cooldown * 0.5,
     };
     this.stage = stage;
+    this.arena = this._arenaFor(stage);
+    if (this.arena) {
+      // 左守右攻構圖：我方從左側布陣區出發
+      this.player.x = this.arena.x0 + this.arena.W * 0.3;
+      this.player.y = (this.arena.walkTop + this.arena.y1) / 2;
+    }
     this.time = 0;
     this.outcome = null;
     this.pendingLevelUps = 0;
     this.spawnAcc = 0;
     this.eliteIdx = 0;
-    this.cam.x = 0;
-    this.cam.y = 0;
+    this.cam.x = this.player.x;
+    this.cam.y = this.player.y;
+    this._clampCamera();
     this.shakeState.t = this.shakeState.dur = 0;
     this.banner = { text: stage.name, t: 0, life: 2.2 };
     this.enemies.releaseAll();
@@ -179,6 +215,7 @@ export class CombatSystem {
     p.moving = mv.x !== 0 || mv.y !== 0;
     p.x += mv.x * s.moveSpeed * dt;
     p.y += mv.y * s.moveSpeed * dt;
+    this._clampToArena(p, p.r);
     if (mv.x) p.facing = mv.x > 0 ? 1 : -1;
     if (p.moving) p.walkT += dt;
     p.invuln = Math.max(0, p.invuln - dt);
@@ -200,6 +237,7 @@ export class CombatSystem {
     const k = 1 - Math.pow(0.0005, dt);
     this.cam.x += (p.x - this.cam.x) * k;
     this.cam.y += (p.y - this.cam.y) * k;
+    this._clampCamera();
     this._updateShake(dt);
     if (this.banner) {
       this.banner.t += dt;
@@ -258,6 +296,7 @@ export class CombatSystem {
     e.x = p.x + Math.cos(ang) * dist;
     e.y = p.y + Math.sin(ang) * dist;
     e.r = def.radius;
+    this._clampToArena(e, e.r);
     e.maxHp = e.hp = Math.round(def.hp * hpScale);
     e.speed = def.speed * (0.9 + Math.random() * 0.2);
     e.dmg = def.damage;
@@ -284,6 +323,7 @@ export class CombatSystem {
         const r = Math.hypot(this.view.w, this.view.h) / (2 * this.view.zoom) + 60;
         e.x = p.x + Math.cos(ang) * r;
         e.y = p.y + Math.sin(ang) * r;
+        this._clampToArena(e, e.r);
         continue;
       }
       dx /= d;
@@ -310,6 +350,7 @@ export class CombatSystem {
       }
       e.x += (dx * e.speed + sx * 120 + e.kx) * dt;
       e.y += (dy * e.speed + sy * 120 + e.ky) * dt;
+      this._clampToArena(e, e.r);
       e.kx *= decay;
       e.ky *= decay;
       e.bob += dt * 8;
@@ -610,14 +651,34 @@ export class CombatSystem {
   // ---- 渲染 ---------------------------------------------------------------
 
   /** 非戰鬥畫面的背景（標題、選將）。 */
-  renderBackdrop(ctx, t, bgKey = 'battle_plain') {
+  renderBackdrop(ctx, t, bgKey) {
     const { w, h } = this.view;
+    const rec = this.assets.get('bg', bgKey);
     ctx.save();
-    this._fillGround(ctx, bgKey, t * 18, t * 9, w / 2, h / 2, 1);
+    if (rec.ok) {
+      // 固定圖：等比填滿畫面，緩慢左右平移
+      const s = Math.max(w / rec.nw, h / rec.nh) * 1.08;
+      const dw = rec.nw * s;
+      const dh = rec.nh * s;
+      const pan = (Math.sin(t * 0.12) * 0.5 + 0.5) * (dw - w);
+      ctx.drawImage(rec.image, -pan, (h - dh) / 2, dw, dh);
+    } else {
+      this._fillGround(ctx, bgKey, t * 18, t * 9, w / 2, h / 2, 1);
+    }
     ctx.restore();
   }
 
   _fillGround(ctx, bgKey, camX, camY, halfW, halfH, zoom) {
+    const a = this.arena;
+    if (a && a.rec.entry === this.assets.get('bg', bgKey).entry) {
+      ctx.fillStyle = this.assets.fallback.paper;
+      ctx.fillRect(0, 0, this.view.w, this.view.h);
+      ctx.translate(this.view.w / 2, this.view.h / 2);
+      ctx.scale(zoom, zoom);
+      ctx.translate(-camX, -camY);
+      ctx.drawImage(a.rec.image, a.x0, a.y0, a.W, a.H);
+      return;
+    }
     const rec = this.assets.get('bg', bgKey);
     let pat = this._patternCache.get(rec.image);
     if (!pat) {
@@ -779,7 +840,7 @@ export class CombatSystem {
     const blink = p.invuln > 0 && Math.floor(p.invuln * 20) % 2 === 0;
     if (!blink) {
       const bob = p.moving ? -Math.abs(Math.sin(p.walkT * 12)) * 3 : Math.sin(this.time * 3) * 1;
-      this.assets.draw(ctx, 'chars', p.hero.assetKey, p.x, p.y + bob, { height: 64, flipX: p.facing < 0 });
+      this.assets.draw(ctx, 'chars', p.hero.assetKey, p.x, p.y + bob, { height: 88, flipX: p.facing < 0 });
     }
     const bw = 46;
     const by = p.y + 10;

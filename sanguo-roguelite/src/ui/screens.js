@@ -129,7 +129,7 @@ export class Screens {
           card.style.setProperty('--fc', this.assets.factionColor(c.faction).fill);
           const img = el('img');
           img.alt = c.name;
-          img.src = this.assets.url('chars', c.assetKey);
+          img.src = this.assets.url('chars', c.portraitKey || c.assetKey);
           img.loading = 'lazy';
           card.append(img, el('span', 'hero-card__name', c.name), el('span', `rarity rarity--${c.rarity}`, c.rarity));
           card.addEventListener('click', () => {

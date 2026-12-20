@@ -1,34 +1,299 @@
 {
-  "version": "0.1.0",
-  "_comment": "精簡骨架：稀有度與定位為暫定，待 Gemini 數值規格到位後整表替換。assetKey 對應 assets/manifest.json 的 chars。",
-  "rarityScale": { "SR": 1.0, "SSR": 1.1, "UR": 1.2 },
+  "version": "0.2.0",
+  "_comment": "依 GPT 已交付的 32 位立繪建立（目標 48 位，第 2 批 16 位待交）。稀有度與定位為暫定，待 Gemini 規格整表替換。assetKey＝戰鬥去背圖，portraitKey＝UI 立繪。",
+  "rarityScale": {
+    "SR": 1.0,
+    "SSR": 1.1,
+    "UR": 1.2
+  },
   "characters": [
-    { "id": "shu_guanyu",       "name": "關羽",   "faction": "shu", "rarity": "UR",  "role": "vanguard",   "assetKey": "shu_guanyu" },
-    { "id": "shu_zhugeliang",   "name": "諸葛亮", "faction": "shu", "rarity": "UR",  "role": "strategist", "assetKey": "shu_zhugeliang" },
-    { "id": "shu_liubei",       "name": "劉備",   "faction": "shu", "rarity": "SSR", "role": "medic",      "assetKey": "shu_liubei" },
-    { "id": "shu_zhangfei",     "name": "張飛",   "faction": "shu", "rarity": "SSR", "role": "guard",      "assetKey": "shu_zhangfei" },
-    { "id": "shu_zhaoyun",      "name": "趙雲",   "faction": "shu", "rarity": "SSR", "role": "vanguard",   "assetKey": "shu_zhaoyun" },
-    { "id": "shu_huangzhong",   "name": "黃忠",   "faction": "shu", "rarity": "SR",  "role": "tactician",  "assetKey": "shu_huangzhong" },
-
-    { "id": "wei_caocao",       "name": "曹操",   "faction": "wei", "rarity": "UR",  "role": "tactician",  "assetKey": "wei_caocao" },
-    { "id": "wei_simayi",       "name": "司馬懿", "faction": "wei", "rarity": "UR",  "role": "strategist", "assetKey": "wei_simayi" },
-    { "id": "wei_xiahoudun",    "name": "夏侯惇", "faction": "wei", "rarity": "SSR", "role": "vanguard",   "assetKey": "wei_xiahoudun" },
-    { "id": "wei_dianwei",      "name": "典韋",   "faction": "wei", "rarity": "SSR", "role": "guard",      "assetKey": "wei_dianwei" },
-    { "id": "wei_zhangliao",    "name": "張遼",   "faction": "wei", "rarity": "SSR", "role": "vanguard",   "assetKey": "wei_zhangliao" },
-    { "id": "wei_guojia",       "name": "郭嘉",   "faction": "wei", "rarity": "SR",  "role": "strategist", "assetKey": "wei_guojia" },
-
-    { "id": "wu_zhouyu",        "name": "周瑜",   "faction": "wu",  "rarity": "UR",  "role": "strategist", "assetKey": "wu_zhouyu" },
-    { "id": "wu_luxun",         "name": "陸遜",   "faction": "wu",  "rarity": "UR",  "role": "strategist", "assetKey": "wu_luxun" },
-    { "id": "wu_sunquan",       "name": "孫權",   "faction": "wu",  "rarity": "SSR", "role": "guard",      "assetKey": "wu_sunquan" },
-    { "id": "wu_sunshangxiang", "name": "孫尚香", "faction": "wu",  "rarity": "SSR", "role": "tactician",  "assetKey": "wu_sunshangxiang" },
-    { "id": "wu_ganning",       "name": "甘寧",   "faction": "wu",  "rarity": "SSR", "role": "vanguard",   "assetKey": "wu_ganning" },
-    { "id": "wu_xiaoqiao",      "name": "小喬",   "faction": "wu",  "rarity": "SR",  "role": "medic",      "assetKey": "wu_xiaoqiao" },
-
-    { "id": "qun_lvbu",         "name": "呂布",   "faction": "qun", "rarity": "UR",  "role": "vanguard",   "assetKey": "qun_lvbu" },
-    { "id": "qun_zhangjiao",    "name": "張角",   "faction": "qun", "rarity": "UR",  "role": "strategist", "assetKey": "qun_zhangjiao" },
-    { "id": "qun_diaochan",     "name": "貂蟬",   "faction": "qun", "rarity": "SSR", "role": "tactician",  "assetKey": "qun_diaochan" },
-    { "id": "qun_huatuo",       "name": "華佗",   "faction": "qun", "rarity": "SSR", "role": "medic",      "assetKey": "qun_huatuo" },
-    { "id": "qun_dongzhuo",     "name": "董卓",   "faction": "qun", "rarity": "SSR", "role": "guard",      "assetKey": "qun_dongzhuo" },
-    { "id": "qun_yuanshao",     "name": "袁紹",   "faction": "qun", "rarity": "SR",  "role": "tactician",  "assetKey": "qun_yuanshao" }
+    {
+      "id": "shu_guanyu",
+      "name": "關羽",
+      "faction": "shu",
+      "rarity": "UR",
+      "role": "vanguard",
+      "assetKey": "char_shu_guanyu",
+      "portraitKey": "char_shu_guanyu_portrait"
+    },
+    {
+      "id": "shu_zhaoyun",
+      "name": "趙雲",
+      "faction": "shu",
+      "rarity": "UR",
+      "role": "vanguard",
+      "assetKey": "char_shu_zhaoyun",
+      "portraitKey": "char_shu_zhaoyun_portrait"
+    },
+    {
+      "id": "shu_liubei",
+      "name": "劉備",
+      "faction": "shu",
+      "rarity": "SSR",
+      "role": "medic",
+      "assetKey": "char_shu_liubei",
+      "portraitKey": "char_shu_liubei_portrait"
+    },
+    {
+      "id": "shu_machao",
+      "name": "馬超",
+      "faction": "shu",
+      "rarity": "SSR",
+      "role": "vanguard",
+      "assetKey": "char_shu_machao",
+      "portraitKey": "char_shu_machao_portrait"
+    },
+    {
+      "id": "shu_jiangwei",
+      "name": "姜維",
+      "faction": "shu",
+      "rarity": "SSR",
+      "role": "tactician",
+      "assetKey": "char_shu_jiangwei",
+      "portraitKey": "char_shu_jiangwei_portrait"
+    },
+    {
+      "id": "shu_fazheng",
+      "name": "法正",
+      "faction": "shu",
+      "rarity": "SR",
+      "role": "strategist",
+      "assetKey": "char_shu_fazheng",
+      "portraitKey": "char_shu_fazheng_portrait"
+    },
+    {
+      "id": "shu_weiyan",
+      "name": "魏延",
+      "faction": "shu",
+      "rarity": "SR",
+      "role": "guard",
+      "assetKey": "char_shu_weiyan",
+      "portraitKey": "char_shu_weiyan_portrait"
+    },
+    {
+      "id": "shu_madai",
+      "name": "馬岱",
+      "faction": "shu",
+      "rarity": "SR",
+      "role": "tactician",
+      "assetKey": "char_shu_madai",
+      "portraitKey": "char_shu_madai_portrait"
+    },
+    {
+      "id": "wei_caocao",
+      "name": "曹操",
+      "faction": "wei",
+      "rarity": "UR",
+      "role": "tactician",
+      "assetKey": "char_wei_caocao",
+      "portraitKey": "char_wei_caocao_portrait"
+    },
+    {
+      "id": "wei_simayi",
+      "name": "司馬懿",
+      "faction": "wei",
+      "rarity": "UR",
+      "role": "strategist",
+      "assetKey": "char_wei_simayi",
+      "portraitKey": "char_wei_simayi_portrait"
+    },
+    {
+      "id": "wei_zhangliao",
+      "name": "張遼",
+      "faction": "wei",
+      "rarity": "SSR",
+      "role": "vanguard",
+      "assetKey": "char_wei_zhangliao",
+      "portraitKey": "char_wei_zhangliao_portrait"
+    },
+    {
+      "id": "wei_xunyu",
+      "name": "荀彧",
+      "faction": "wei",
+      "rarity": "SSR",
+      "role": "strategist",
+      "assetKey": "char_wei_xunyu",
+      "portraitKey": "char_wei_xunyu_portrait"
+    },
+    {
+      "id": "wei_caoren",
+      "name": "曹仁",
+      "faction": "wei",
+      "rarity": "SSR",
+      "role": "guard",
+      "assetKey": "char_wei_caoren",
+      "portraitKey": "char_wei_caoren_portrait"
+    },
+    {
+      "id": "wei_xuhuang",
+      "name": "徐晃",
+      "faction": "wei",
+      "rarity": "SR",
+      "role": "vanguard",
+      "assetKey": "char_wei_xuhuang",
+      "portraitKey": "char_wei_xuhuang_portrait"
+    },
+    {
+      "id": "wei_lejin",
+      "name": "樂進",
+      "faction": "wei",
+      "rarity": "SR",
+      "role": "tactician",
+      "assetKey": "char_wei_lejin",
+      "portraitKey": "char_wei_lejin_portrait"
+    },
+    {
+      "id": "wei_yujin",
+      "name": "于禁",
+      "faction": "wei",
+      "rarity": "SR",
+      "role": "guard",
+      "assetKey": "char_wei_yujin",
+      "portraitKey": "char_wei_yujin_portrait"
+    },
+    {
+      "id": "wu_zhouyu",
+      "name": "周瑜",
+      "faction": "wu",
+      "rarity": "UR",
+      "role": "strategist",
+      "assetKey": "char_wu_zhouyu",
+      "portraitKey": "char_wu_zhouyu_portrait"
+    },
+    {
+      "id": "wu_sunshangxiang",
+      "name": "孫尚香",
+      "faction": "wu",
+      "rarity": "UR",
+      "role": "tactician",
+      "assetKey": "char_wu_sunshangxiang",
+      "portraitKey": "char_wu_sunshangxiang_portrait"
+    },
+    {
+      "id": "wu_sunquan",
+      "name": "孫權",
+      "faction": "wu",
+      "rarity": "SSR",
+      "role": "guard",
+      "assetKey": "char_wu_sunquan",
+      "portraitKey": "char_wu_sunquan_portrait"
+    },
+    {
+      "id": "wu_lvmeng",
+      "name": "呂蒙",
+      "faction": "wu",
+      "rarity": "SSR",
+      "role": "vanguard",
+      "assetKey": "char_wu_lvmeng",
+      "portraitKey": "char_wu_lvmeng_portrait"
+    },
+    {
+      "id": "wu_xiaoqiao",
+      "name": "小喬",
+      "faction": "wu",
+      "rarity": "SSR",
+      "role": "medic",
+      "assetKey": "char_wu_xiaoqiao",
+      "portraitKey": "char_wu_xiaoqiao_portrait"
+    },
+    {
+      "id": "wu_taishici",
+      "name": "太史慈",
+      "faction": "wu",
+      "rarity": "SR",
+      "role": "tactician",
+      "assetKey": "char_wu_taishici",
+      "portraitKey": "char_wu_taishici_portrait"
+    },
+    {
+      "id": "wu_lusu",
+      "name": "魯肅",
+      "faction": "wu",
+      "rarity": "SR",
+      "role": "medic",
+      "assetKey": "char_wu_lusu",
+      "portraitKey": "char_wu_lusu_portrait"
+    },
+    {
+      "id": "wu_chengpu",
+      "name": "程普",
+      "faction": "wu",
+      "rarity": "SR",
+      "role": "guard",
+      "assetKey": "char_wu_chengpu",
+      "portraitKey": "char_wu_chengpu_portrait"
+    },
+    {
+      "id": "qun_lvbu",
+      "name": "呂布",
+      "faction": "qun",
+      "rarity": "UR",
+      "role": "vanguard",
+      "assetKey": "char_qun_lvbu",
+      "portraitKey": "char_qun_lvbu_portrait"
+    },
+    {
+      "id": "qun_zhangjiao",
+      "name": "張角",
+      "faction": "qun",
+      "rarity": "UR",
+      "role": "strategist",
+      "assetKey": "char_qun_zhangjiao",
+      "portraitKey": "char_qun_zhangjiao_portrait"
+    },
+    {
+      "id": "qun_zuoci",
+      "name": "左慈",
+      "faction": "qun",
+      "rarity": "SSR",
+      "role": "strategist",
+      "assetKey": "char_qun_zuoci",
+      "portraitKey": "char_qun_zuoci_portrait"
+    },
+    {
+      "id": "qun_yuji",
+      "name": "于吉",
+      "faction": "qun",
+      "rarity": "SSR",
+      "role": "medic",
+      "assetKey": "char_qun_yuji",
+      "portraitKey": "char_qun_yuji_portrait"
+    },
+    {
+      "id": "qun_yuanshao",
+      "name": "袁紹",
+      "faction": "qun",
+      "rarity": "SSR",
+      "role": "tactician",
+      "assetKey": "char_qun_yuanshao",
+      "portraitKey": "char_qun_yuanshao_portrait"
+    },
+    {
+      "id": "qun_yanliang",
+      "name": "顏良",
+      "faction": "qun",
+      "rarity": "SR",
+      "role": "vanguard",
+      "assetKey": "char_qun_yanliang",
+      "portraitKey": "char_qun_yanliang_portrait"
+    },
+    {
+      "id": "qun_wenchou",
+      "name": "文醜",
+      "faction": "qun",
+      "rarity": "SR",
+      "role": "vanguard",
+      "assetKey": "char_qun_wenchou",
+      "portraitKey": "char_qun_wenchou_portrait"
+    },
+    {
+      "id": "qun_zhangren",
+      "name": "張任",
+      "faction": "qun",
+      "rarity": "SR",
+      "role": "guard",
+      "assetKey": "char_qun_zhangren",
+      "portraitKey": "char_qun_zhangren_portrait"
+    }
   ]
 }

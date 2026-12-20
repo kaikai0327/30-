@@ -1,35 +1,184 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "_comment": "spawn.baseRate/maxRate 單位為每秒生成數；waves.types 為權重；elites 為精英登場秒數。",
   "stages": [
     {
-      "id": "stage_huangjin",
-      "name": "黃巾之亂・青州平原",
+      "id": "stage_shu_cuiye",
+      "name": "蜀・翠野關隘",
       "desc": "存活 3 分鐘。敵潮逐步加速。",
-      "bgKey": "battle_plain",
+      "bgKey": "bg_shu_cuiye",
       "duration": 180,
-      "spawn": { "baseRate": 1.4, "rateGrowth": 0.07, "maxRate": 14, "hpGrowthPerMin": 0.4 },
+      "spawn": {
+        "baseRate": 1.4,
+        "rateGrowth": 0.07,
+        "maxRate": 14,
+        "hpGrowthPerMin": 0.4
+      },
       "waves": [
-        { "from": 0,   "types": { "grunt": 1 } },
-        { "from": 25,  "types": { "grunt": 3, "runner": 1 } },
-        { "from": 70,  "types": { "grunt": 3, "runner": 2, "brute": 1 } },
-        { "from": 120, "types": { "grunt": 2, "runner": 3, "brute": 2 } }
+        {
+          "from": 0,
+          "types": {
+            "grunt": 1
+          }
+        },
+        {
+          "from": 25,
+          "types": {
+            "grunt": 3,
+            "runner": 1
+          }
+        },
+        {
+          "from": 70,
+          "types": {
+            "grunt": 3,
+            "runner": 2,
+            "brute": 1
+          }
+        },
+        {
+          "from": 120,
+          "types": {
+            "grunt": 2,
+            "runner": 3,
+            "brute": 2
+          }
+        }
       ],
-      "elites": [60, 120, 165]
+      "elites": [
+        60,
+        120,
+        165
+      ]
     },
     {
-      "id": "stage_hulao",
-      "name": "虎牢關・關前",
-      "desc": "存活 4 分鐘。精英更頻繁。",
-      "bgKey": "battle_hulao",
-      "duration": 240,
-      "spawn": { "baseRate": 2.0, "rateGrowth": 0.09, "maxRate": 18, "hpGrowthPerMin": 0.55 },
+      "id": "stage_wei_guandu",
+      "name": "魏・官渡沙原",
+      "desc": "存活 3 分鐘。輕騎更多。",
+      "bgKey": "bg_wei_guandu",
+      "duration": 180,
+      "spawn": {
+        "baseRate": 1.4,
+        "rateGrowth": 0.07,
+        "maxRate": 14,
+        "hpGrowthPerMin": 0.4
+      },
       "waves": [
-        { "from": 0,   "types": { "grunt": 2, "runner": 1 } },
-        { "from": 40,  "types": { "grunt": 2, "runner": 2, "brute": 1 } },
-        { "from": 120, "types": { "grunt": 1, "runner": 3, "brute": 2 } }
+        {
+          "from": 0,
+          "types": {
+            "grunt": 1,
+            "runner": 1
+          }
+        },
+        {
+          "from": 40,
+          "types": {
+            "grunt": 2,
+            "runner": 3
+          }
+        },
+        {
+          "from": 100,
+          "types": {
+            "grunt": 2,
+            "runner": 3,
+            "brute": 2
+          }
+        }
       ],
-      "elites": [45, 100, 160, 220]
+      "elites": [
+        60,
+        120,
+        165
+      ]
+    },
+    {
+      "id": "stage_wu_chibi",
+      "name": "吳・赤壁江岸",
+      "desc": "存活 3 分鐘。力士較早登場。",
+      "bgKey": "bg_wu_chibi",
+      "duration": 180,
+      "spawn": {
+        "baseRate": 1.4,
+        "rateGrowth": 0.07,
+        "maxRate": 14,
+        "hpGrowthPerMin": 0.4
+      },
+      "waves": [
+        {
+          "from": 0,
+          "types": {
+            "grunt": 2,
+            "brute": 1
+          }
+        },
+        {
+          "from": 50,
+          "types": {
+            "grunt": 2,
+            "runner": 1,
+            "brute": 2
+          }
+        },
+        {
+          "from": 110,
+          "types": {
+            "grunt": 1,
+            "runner": 2,
+            "brute": 3
+          }
+        }
+      ],
+      "elites": [
+        60,
+        120,
+        165
+      ]
+    },
+    {
+      "id": "stage_qun_hulao",
+      "name": "群・虎牢關前",
+      "desc": "存活 4 分鐘。精英更頻繁。",
+      "bgKey": "bg_qun_hulao",
+      "duration": 240,
+      "spawn": {
+        "baseRate": 2.0,
+        "rateGrowth": 0.09,
+        "maxRate": 18,
+        "hpGrowthPerMin": 0.55
+      },
+      "waves": [
+        {
+          "from": 0,
+          "types": {
+            "grunt": 2,
+            "runner": 1
+          }
+        },
+        {
+          "from": 40,
+          "types": {
+            "grunt": 2,
+            "runner": 2,
+            "brute": 1
+          }
+        },
+        {
+          "from": 120,
+          "types": {
+            "grunt": 1,
+            "runner": 3,
+            "brute": 2
+          }
+        }
+      ],
+      "elites": [
+        45,
+        100,
+        160,
+        220
+      ]
     }
   ]
 }

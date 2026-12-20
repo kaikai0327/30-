@@ -18,8 +18,19 @@ python3 -m http.server 8080      # 或：npx serve .
 
 ## 接 GPT 圖檔
 
+**GPT 原始交付（宣紙底 PNG）→ 用匯入腳本**（需要 Pillow、numpy）：
+
+```bash
+python3 tools/import_gpt_assets.py <解壓後的資料夾> [<資料夾2> ...]
+```
+
+會自動：武將輸出 UI 立繪（`chars/portrait/`）＋去背戰鬥圖（`chars/<陣營>/`）、底圖轉 WebP，並合併進 manifest。
+檔名規則：`char_<陣營>_<拼音>_idle.png`、`<陣營中文>_<武將名>.png`、`bg_<陣營>_<名稱>.png`。原始 PNG 不進 repo。
+
+**已處理好的圖 → 直接放檔**：
+
 1. 依 `assets/manifest.json` 每個 key 的 `path` 放檔（`.webp` 或 `.png` 都會自動嘗試）。
-2. 重新整理頁面；左上角 badge 會從「缺圖 N/47」減少，點開可看剩下哪些。
+2. 重新整理頁面；左上角 badge 顯示剩餘缺圖，點開可看剩下哪些。
 3. 或在終端機跑 `node tools/validate_assets.mjs` 列出缺圖。
 
 缺圖一律以陣營色塊＋文字佔位，不會報錯；新增素材只要在 manifest 加一筆 key。
@@ -27,7 +38,7 @@ python3 -m http.server 8080      # 或：npx serve .
 | 類別 | 資料夾 | 規格（manifest `spec`） |
 |---|---|---|
 | 武將／敵兵 | `assets/chars/{shu,wei,wu,qun,enemy}/` | 透明底，正方形 512~1024，腳底約在高度 92% 處 |
-| 戰場底圖 | `assets/bg/` | 可無縫拼接，正方形 1024 |
+| 戰場底圖 | `assets/bg/` | 16:9 固定構圖（`mode: fixed`，戰場有邊界、上方 26% 遠景不可走）；未標 fixed 則視為可拼接地面 |
 | 技能特效 | `assets/vfx/` | 透明底，主體置中，正方形 256~512 |
 | 錦囊卡面 | `assets/cards/` | 直式 5:7，無字 |
 
