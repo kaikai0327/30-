@@ -1,0 +1,90 @@
+{
+  "version": "0.1.0",
+  "_comment": "路徑相對於本檔所在的 assets/ 資料夾。GPT 交圖時只要依 path 放檔（.webp 或 .png 皆可），不必改程式；缺檔自動以陣營色塊佔位。",
+  "fallback": {
+    "tryExtensions": [".webp", ".png"],
+    "timeoutMs": 6000,
+    "paper": "#f4ecd8",
+    "mist": "#dfe7e4",
+    "ink": "#2b2a28",
+    "factionColors": {
+      "shu":     { "fill": "#3f9d6b", "ink": "#1f4f3a", "light": "#e3f3e8" },
+      "wei":     { "fill": "#3f6fb5", "ink": "#1f3760", "light": "#e2ebf7" },
+      "wu":      { "fill": "#c8452c", "ink": "#6b2214", "light": "#f8e4dc" },
+      "qun":     { "fill": "#c9962e", "ink": "#5f4512", "light": "#f7eed6" },
+      "enemy":   { "fill": "#8a5a44", "ink": "#3a2219", "light": "#f1e4da" },
+      "neutral": { "fill": "#5e8f8a", "ink": "#24403d", "light": "#e7f0ee" }
+    },
+    "categoryDefaults": {
+      "chars": { "w": 128, "h": 128, "shape": "portrait", "anchor": [0.5, 0.92] },
+      "bg":    { "w": 512, "h": 512, "shape": "tile",     "anchor": [0, 0] },
+      "vfx":   { "w": 128, "h": 128, "shape": "burst",    "anchor": [0.5, 0.5] },
+      "cards": { "w": 240, "h": 336, "shape": "card",     "anchor": [0.5, 0.5] }
+    }
+  },
+  "spec": {
+    "chars": "去背透明 PNG/WebP，正方形 512~1024，角色腳底置中於畫面下方約 92% 處，無文字",
+    "bg": "可無縫拼接的明亮低彩度地面，正方形 1024，無文字無角色",
+    "vfx": "透明底，主體置中，實色邊緣＋墨韻粒子＋亮白核心，正方形 256~512",
+    "cards": "直式 5:7（如 600x840），純卡面圖無字，文字由程式疊加"
+  },
+  "chars": {
+    "shu_guanyu":      { "path": "chars/shu/shu_guanyu.webp",      "faction": "shu", "label": "關羽" },
+    "shu_zhugeliang":  { "path": "chars/shu/shu_zhugeliang.webp",  "faction": "shu", "label": "諸葛亮" },
+    "shu_liubei":      { "path": "chars/shu/shu_liubei.webp",      "faction": "shu", "label": "劉備" },
+    "shu_zhangfei":    { "path": "chars/shu/shu_zhangfei.webp",    "faction": "shu", "label": "張飛" },
+    "shu_zhaoyun":     { "path": "chars/shu/shu_zhaoyun.webp",     "faction": "shu", "label": "趙雲" },
+    "shu_huangzhong":  { "path": "chars/shu/shu_huangzhong.webp",  "faction": "shu", "label": "黃忠" },
+
+    "wei_caocao":      { "path": "chars/wei/wei_caocao.webp",      "faction": "wei", "label": "曹操" },
+    "wei_simayi":      { "path": "chars/wei/wei_simayi.webp",      "faction": "wei", "label": "司馬懿" },
+    "wei_xiahoudun":   { "path": "chars/wei/wei_xiahoudun.webp",   "faction": "wei", "label": "夏侯惇" },
+    "wei_dianwei":     { "path": "chars/wei/wei_dianwei.webp",     "faction": "wei", "label": "典韋" },
+    "wei_zhangliao":   { "path": "chars/wei/wei_zhangliao.webp",   "faction": "wei", "label": "張遼" },
+    "wei_guojia":      { "path": "chars/wei/wei_guojia.webp",      "faction": "wei", "label": "郭嘉" },
+
+    "wu_zhouyu":       { "path": "chars/wu/wu_zhouyu.webp",        "faction": "wu",  "label": "周瑜" },
+    "wu_luxun":        { "path": "chars/wu/wu_luxun.webp",         "faction": "wu",  "label": "陸遜" },
+    "wu_sunquan":      { "path": "chars/wu/wu_sunquan.webp",       "faction": "wu",  "label": "孫權" },
+    "wu_sunshangxiang":{ "path": "chars/wu/wu_sunshangxiang.webp", "faction": "wu",  "label": "孫尚香" },
+    "wu_ganning":      { "path": "chars/wu/wu_ganning.webp",       "faction": "wu",  "label": "甘寧" },
+    "wu_xiaoqiao":     { "path": "chars/wu/wu_xiaoqiao.webp",      "faction": "wu",  "label": "小喬" },
+
+    "qun_lvbu":        { "path": "chars/qun/qun_lvbu.webp",        "faction": "qun", "label": "呂布" },
+    "qun_zhangjiao":   { "path": "chars/qun/qun_zhangjiao.webp",   "faction": "qun", "label": "張角" },
+    "qun_diaochan":    { "path": "chars/qun/qun_diaochan.webp",    "faction": "qun", "label": "貂蟬" },
+    "qun_huatuo":      { "path": "chars/qun/qun_huatuo.webp",      "faction": "qun", "label": "華佗" },
+    "qun_dongzhuo":    { "path": "chars/qun/qun_dongzhuo.webp",    "faction": "qun", "label": "董卓" },
+    "qun_yuanshao":    { "path": "chars/qun/qun_yuanshao.webp",    "faction": "qun", "label": "袁紹" },
+
+    "enemy_grunt":     { "path": "chars/enemy/enemy_grunt.webp",   "faction": "enemy", "label": "兵" },
+    "enemy_runner":    { "path": "chars/enemy/enemy_runner.webp",  "faction": "enemy", "label": "騎" },
+    "enemy_brute":     { "path": "chars/enemy/enemy_brute.webp",   "faction": "enemy", "label": "力" },
+    "enemy_elite":     { "path": "chars/enemy/enemy_elite.webp",   "faction": "enemy", "label": "將" }
+  },
+  "bg": {
+    "battle_plain": { "path": "bg/battle_plain.webp", "tileSize": 512, "label": "平原" },
+    "battle_hulao": { "path": "bg/battle_hulao.webp", "tileSize": 512, "label": "虎牢關", "faction": "neutral" }
+  },
+  "vfx": {
+    "bolt_ink":     { "path": "vfx/bolt_ink.webp",     "faction": "neutral", "label": "普攻彈" },
+    "hit_spark":    { "path": "vfx/hit_spark.webp",    "faction": "qun",     "label": "命中" },
+    "ink_puff":     { "path": "vfx/ink_puff.webp",     "faction": "enemy",   "label": "擊破墨煙" },
+    "slash_ink":    { "path": "vfx/slash_ink.webp",    "faction": "shu",     "label": "橫掃" },
+    "fire_burst":   { "path": "vfx/fire_burst.webp",   "faction": "wu",      "label": "火計" },
+    "shield_ring":  { "path": "vfx/shield_ring.webp",  "faction": "wei",     "label": "震地" },
+    "arrow_ink":    { "path": "vfx/arrow_ink.webp",    "faction": "neutral", "label": "箭雨" },
+    "heal_ring":    { "path": "vfx/heal_ring.webp",    "faction": "shu",     "label": "回春" },
+    "levelup_glow": { "path": "vfx/levelup_glow.webp", "faction": "qun",     "label": "升級" }
+  },
+  "cards": {
+    "card_jifeng":    { "path": "cards/card_jifeng.webp",    "faction": "neutral", "tint": "#3f6fb5", "label": "疾風" },
+    "card_changqu":   { "path": "cards/card_changqu.webp",   "faction": "neutral", "tint": "#3f9d6b", "label": "長驅" },
+    "card_liannu":    { "path": "cards/card_liannu.webp",    "faction": "neutral", "tint": "#c9962e", "label": "連弩" },
+    "card_yunchou":   { "path": "cards/card_yunchou.webp",   "faction": "neutral", "tint": "#5e8f8a", "label": "運籌" },
+    "card_pojun":     { "path": "cards/card_pojun.webp",     "faction": "neutral", "tint": "#c8452c", "label": "破軍" },
+    "card_chuanyang": { "path": "cards/card_chuanyang.webp", "faction": "neutral", "tint": "#7a5aa6", "label": "穿楊" },
+    "card_shenxing":  { "path": "cards/card_shenxing.webp",  "faction": "neutral", "tint": "#2f8fa3", "label": "神行" },
+    "card_huichun":   { "path": "cards/card_huichun.webp",   "faction": "neutral", "tint": "#d0708a", "label": "回春" }
+  }
+}

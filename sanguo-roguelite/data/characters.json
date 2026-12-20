@@ -1,0 +1,34 @@
+{
+  "version": "0.1.0",
+  "_comment": "精簡骨架：稀有度與定位為暫定，待 Gemini 數值規格到位後整表替換。assetKey 對應 assets/manifest.json 的 chars。",
+  "rarityScale": { "SR": 1.0, "SSR": 1.1, "UR": 1.2 },
+  "characters": [
+    { "id": "shu_guanyu",       "name": "關羽",   "faction": "shu", "rarity": "UR",  "role": "vanguard",   "assetKey": "shu_guanyu" },
+    { "id": "shu_zhugeliang",   "name": "諸葛亮", "faction": "shu", "rarity": "UR",  "role": "strategist", "assetKey": "shu_zhugeliang" },
+    { "id": "shu_liubei",       "name": "劉備",   "faction": "shu", "rarity": "SSR", "role": "medic",      "assetKey": "shu_liubei" },
+    { "id": "shu_zhangfei",     "name": "張飛",   "faction": "shu", "rarity": "SSR", "role": "guard",      "assetKey": "shu_zhangfei" },
+    { "id": "shu_zhaoyun",      "name": "趙雲",   "faction": "shu", "rarity": "SSR", "role": "vanguard",   "assetKey": "shu_zhaoyun" },
+    { "id": "shu_huangzhong",   "name": "黃忠",   "faction": "shu", "rarity": "SR",  "role": "tactician",  "assetKey": "shu_huangzhong" },
+
+    { "id": "wei_caocao",       "name": "曹操",   "faction": "wei", "rarity": "UR",  "role": "tactician",  "assetKey": "wei_caocao" },
+    { "id": "wei_simayi",       "name": "司馬懿", "faction": "wei", "rarity": "UR",  "role": "strategist", "assetKey": "wei_simayi" },
+    { "id": "wei_xiahoudun",    "name": "夏侯惇", "faction": "wei", "rarity": "SSR", "role": "vanguard",   "assetKey": "wei_xiahoudun" },
+    { "id": "wei_dianwei",      "name": "典韋",   "faction": "wei", "rarity": "SSR", "role": "guard",      "assetKey": "wei_dianwei" },
+    { "id": "wei_zhangliao",    "name": "張遼",   "faction": "wei", "rarity": "SSR", "role": "vanguard",   "assetKey": "wei_zhangliao" },
+    { "id": "wei_guojia",       "name": "郭嘉",   "faction": "wei", "rarity": "SR",  "role": "strategist", "assetKey": "wei_guojia" },
+
+    { "id": "wu_zhouyu",        "name": "周瑜",   "faction": "wu",  "rarity": "UR",  "role": "strategist", "assetKey": "wu_zhouyu" },
+    { "id": "wu_luxun",         "name": "陸遜",   "faction": "wu",  "rarity": "UR",  "role": "strategist", "assetKey": "wu_luxun" },
+    { "id": "wu_sunquan",       "name": "孫權",   "faction": "wu",  "rarity": "SSR", "role": "guard",      "assetKey": "wu_sunquan" },
+    { "id": "wu_sunshangxiang", "name": "孫尚香", "faction": "wu",  "rarity": "SSR", "role": "tactician",  "assetKey": "wu_sunshangxiang" },
+    { "id": "wu_ganning",       "name": "甘寧",   "faction": "wu",  "rarity": "SSR", "role": "vanguard",   "assetKey": "wu_ganning" },
+    { "id": "wu_xiaoqiao",      "name": "小喬",   "faction": "wu",  "rarity": "SR",  "role": "medic",      "assetKey": "wu_xiaoqiao" },
+
+    { "id": "qun_lvbu",         "name": "呂布",   "faction": "qun", "rarity": "UR",  "role": "vanguard",   "assetKey": "qun_lvbu" },
+    { "id": "qun_zhangjiao",    "name": "張角",   "faction": "qun", "rarity": "UR",  "role": "strategist", "assetKey": "qun_zhangjiao" },
+    { "id": "qun_diaochan",     "name": "貂蟬",   "faction": "qun", "rarity": "SSR", "role": "tactician",  "assetKey": "qun_diaochan" },
+    { "id": "qun_huatuo",       "name": "華佗",   "faction": "qun", "rarity": "SSR", "role": "medic",      "assetKey": "qun_huatuo" },
+    { "id": "qun_dongzhuo",     "name": "董卓",   "faction": "qun", "rarity": "SSR", "role": "guard",      "assetKey": "qun_dongzhuo" },
+    { "id": "qun_yuanshao",     "name": "袁紹",   "faction": "qun", "rarity": "SR",  "role": "tactician",  "assetKey": "qun_yuanshao" }
+  ]
+}

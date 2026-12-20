@@ -1,0 +1,16 @@
+{
+  "version": "0.1.0",
+  "_comment": "職能基礎修正與自動技能。stats 覆蓋 combatSystem 的 BASE_STATS；skill.type 對應 combatSystem 的技能實作。",
+  "roles": {
+    "vanguard":   { "name": "猛將", "stats": { "maxHp": 120, "damage": 12, "moveSpeed": 175 },
+                    "skill": { "type": "sweep",     "name": "橫掃千軍", "cooldown": 5.0, "radius": 120, "damageMult": 2.2, "knockback": 160, "vfx": "slash_ink" } },
+    "strategist": { "name": "謀士", "stats": { "damage": 11, "boltCooldown": 0.65 },
+                    "skill": { "type": "fireburst", "name": "火計",     "cooldown": 6.0, "radius": 110, "damageMult": 3.0, "knockback": 80,  "vfx": "fire_burst" } },
+    "guard":      { "name": "虎衛", "stats": { "maxHp": 160, "armor": 2, "moveSpeed": 160 },
+                    "skill": { "type": "shockwave", "name": "虎嘯震地", "cooldown": 5.5, "radius": 150, "damageMult": 1.5, "knockback": 260, "vfx": "shield_ring" } },
+    "tactician":  { "name": "奇佐", "stats": { "projectileCount": 2, "boltCooldown": 0.8, "moveSpeed": 185 },
+                    "skill": { "type": "volley",    "name": "萬箭齊發", "cooldown": 5.0, "count": 12, "damageMult": 1.2, "vfx": "arrow_ink" } },
+    "medic":      { "name": "醫官", "stats": { "maxHp": 110, "regen": 1.5 },
+                    "skill": { "type": "heal",      "name": "青囊回春", "cooldown": 8.0, "radius": 130, "healPct": 0.2, "damageMult": 1.2, "knockback": 120, "vfx": "heal_ring" } }
+  }
+}

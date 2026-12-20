@@ -1,0 +1,9 @@
+{
+  "version": "0.1.0",
+  "enemies": {
+    "grunt":  { "name": "黃巾兵", "assetKey": "enemy_grunt",  "hp": 14,  "speed": 70,  "damage": 8,  "radius": 14, "xp": 1 },
+    "runner": { "name": "輕騎",   "assetKey": "enemy_runner", "hp": 9,   "speed": 118, "damage": 6,  "radius": 13, "xp": 1 },
+    "brute":  { "name": "力士",   "assetKey": "enemy_brute",  "hp": 60,  "speed": 52,  "damage": 14, "radius": 22, "xp": 4, "showHp": true },
+    "elite":  { "name": "精英將", "assetKey": "enemy_elite",  "hp": 420, "speed": 64,  "damage": 20, "radius": 30, "xp": 20, "showHp": true, "elite": true }
+  }
+}

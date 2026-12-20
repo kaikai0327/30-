@@ -1,0 +1,22 @@
+{
+  "version": "0.1.0",
+  "_comment": "局內三選一詞條。type: bingfa=兵法 / jinnang=錦囊。effects: {stat, op:add|mul, value} 或 {op:healPct, value}。stat 名稱對應 combatSystem 的 BASE_STATS。",
+  "cards": [
+    { "id": "bf_jifeng",    "type": "bingfa",  "name": "疾風", "desc": "普攻間隔 -15%",             "assetKey": "card_jifeng",    "weight": 10, "maxStacks": 5,
+      "effects": [ { "stat": "attackIntervalMult", "op": "mul", "value": 0.85 } ] },
+    { "id": "bf_changqu",   "type": "bingfa",  "name": "長驅", "desc": "技能範圍與彈體 +20%",       "assetKey": "card_changqu",   "weight": 9,  "maxStacks": 5,
+      "effects": [ { "stat": "areaScale", "op": "add", "value": 0.2 } ] },
+    { "id": "bf_liannu",    "type": "bingfa",  "name": "連弩", "desc": "普攻投射物 +1",             "assetKey": "card_liannu",    "weight": 8,  "maxStacks": 4,
+      "effects": [ { "stat": "projectileCount", "op": "add", "value": 1 } ] },
+    { "id": "bf_yunchou",   "type": "bingfa",  "name": "運籌", "desc": "技能冷卻 -20%",             "assetKey": "card_yunchou",   "weight": 8,  "maxStacks": 4,
+      "effects": [ { "stat": "skillCooldownMult", "op": "mul", "value": 0.8 } ] },
+    { "id": "bf_pojun",     "type": "bingfa",  "name": "破軍", "desc": "全傷害 +20%",               "assetKey": "card_pojun",     "weight": 10, "maxStacks": 5,
+      "effects": [ { "stat": "damageMult", "op": "add", "value": 0.2 } ] },
+    { "id": "bf_chuanyang", "type": "bingfa",  "name": "穿楊", "desc": "普攻穿透 +1、彈速 +10%",    "assetKey": "card_chuanyang", "weight": 7,  "maxStacks": 3,
+      "effects": [ { "stat": "pierce", "op": "add", "value": 1 }, { "stat": "boltSpeed", "op": "mul", "value": 1.1 } ] },
+    { "id": "jn_shenxing",  "type": "jinnang", "name": "神行錦囊", "desc": "移速 +12%、拾取範圍 +25%", "assetKey": "card_shenxing", "weight": 7,  "maxStacks": 3,
+      "effects": [ { "stat": "moveSpeed", "op": "mul", "value": 1.12 }, { "stat": "pickupRadius", "op": "mul", "value": 1.25 } ] },
+    { "id": "jn_huichun",   "type": "jinnang", "name": "回春錦囊", "desc": "生命上限 +15，立即回復 30%", "assetKey": "card_huichun", "weight": 6, "maxStacks": 99,
+      "effects": [ { "stat": "maxHp", "op": "add", "value": 15 }, { "op": "healPct", "value": 0.3 } ] }
+  ]
+}

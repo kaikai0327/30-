@@ -1,0 +1,35 @@
+{
+  "version": "0.1.0",
+  "_comment": "spawn.baseRate/maxRate 單位為每秒生成數；waves.types 為權重；elites 為精英登場秒數。",
+  "stages": [
+    {
+      "id": "stage_huangjin",
+      "name": "黃巾之亂・青州平原",
+      "desc": "存活 3 分鐘。敵潮逐步加速。",
+      "bgKey": "battle_plain",
+      "duration": 180,
+      "spawn": { "baseRate": 1.4, "rateGrowth": 0.07, "maxRate": 14, "hpGrowthPerMin": 0.4 },
+      "waves": [
+        { "from": 0,   "types": { "grunt": 1 } },
+        { "from": 25,  "types": { "grunt": 3, "runner": 1 } },
+        { "from": 70,  "types": { "grunt": 3, "runner": 2, "brute": 1 } },
+        { "from": 120, "types": { "grunt": 2, "runner": 3, "brute": 2 } }
+      ],
+      "elites": [60, 120, 165]
+    },
+    {
+      "id": "stage_hulao",
+      "name": "虎牢關・關前",
+      "desc": "存活 4 分鐘。精英更頻繁。",
+      "bgKey": "battle_hulao",
+      "duration": 240,
+      "spawn": { "baseRate": 2.0, "rateGrowth": 0.09, "maxRate": 18, "hpGrowthPerMin": 0.55 },
+      "waves": [
+        { "from": 0,   "types": { "grunt": 2, "runner": 1 } },
+        { "from": 40,  "types": { "grunt": 2, "runner": 2, "brute": 1 } },
+        { "from": 120, "types": { "grunt": 1, "runner": 3, "brute": 2 } }
+      ],
+      "elites": [45, 100, 160, 220]
+    }
+  ]
+}

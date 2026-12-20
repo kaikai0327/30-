@@ -1,0 +1,11 @@
+{
+  "version": "0.1.0",
+  "_comment": "陣營名稱與排序。顏色統一由 assets/manifest.json 的 fallback.factionColors 提供。bonds 為羈絆預留欄位，Phase 1 不生效。",
+  "order": ["shu", "wei", "wu", "qun"],
+  "factions": {
+    "shu": { "name": "蜀", "bonds": [] },
+    "wei": { "name": "魏", "bonds": [] },
+    "wu":  { "name": "吳", "bonds": [] },
+    "qun": { "name": "群", "bonds": [] }
+  }
+}
