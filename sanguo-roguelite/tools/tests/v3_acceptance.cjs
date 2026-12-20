@@ -1,4 +1,4 @@
-// v0.3.0 自動化驗證：多人左守右攻戰鬥／防線扣血敗北／升星鎖定防誤吃（＋招募、存檔、詞條、手機版面）
+// v0.3.0 自動化驗證（v0.5.0 起改走主城大廳／武將大廳的入口，52 項斷言內容不變）：多人左守右攻戰鬥／防線扣血敗北／升星鎖定防誤吃（＋招募、存檔、詞條、手機版面）
 // 用法：先在專案根目錄啟動 python3 -m http.server 8765，再執行 node tools/tests/v3_acceptance.cjs <截圖資料夾>（需 playwright）。
 // 注意：測試會改寫該網址下的 localStorage 存檔。
 const { chromium } = require('playwright');
@@ -30,7 +30,7 @@ const ok = (cond, name, extra = '') => { if (cond) { pass++; console.log('  PASS
   ok(!phAsset.ok && phAsset.fb, '預留武將缺圖走 fallback 不報錯');
 
   console.log('== 測試 1：多人左守右攻戰鬥 ==');
-  await page.click('text=出征');
+  await page.click('[data-nav="formation"]');
   ok(await st() === 'formation', '進入編隊');
   const startBtn = page.locator('.panel--formation .actions .btn--primary');
   ok(await startBtn.isDisabled(), '未滿 3 人不可出陣');
@@ -135,12 +135,12 @@ const ok = (cond, name, extra = '') => { if (cond) { pass++; console.log('  PASS
   for (let i = 0; i < 10 && (await st()) !== 'result'; i++) { if ((await st()) === 'levelup_draft') await page.click('.draft-card >> nth=0'); await page.waitForTimeout(150); }
   const vic = await g(() => window.__game.combat.getSummary());
   ok(vic.outcome === 'victory' && /主將/.test(vic.reason), '擊破主將 → 勝利', vic.reason);
-  await page.click('text=回標題');
+  await page.click('text=回主城');
 
   console.log('== 招募＋存檔 ==');
   const jade0 = await g(() => window.__game.store.data.jade);
   const n0 = await g(() => window.__game.store.data.roster.cards.length);
-  await page.click('.title-menu >> text=招募');
+  await page.click('[data-nav="gacha"]');
   await page.click('.panel--gacha button:has-text("十連")');
   const after = await g(() => ({ jade: window.__game.store.data.jade, n: window.__game.store.data.roster.cards.length, pity: window.__game.gacha.state.pity.standard }));
   ok(after.jade === jade0 - 1600 && after.n === n0 + 10, '十連扣 1600 玉璽、入庫 10 張', JSON.stringify(after));
@@ -186,7 +186,12 @@ const ok = (cond, name, extra = '') => { if (cond) { pass++; console.log('  PASS
   });
   await page.click('.panel--gacha >> text=武將／升星');
   ok(await st() === 'roster', '進入武將頁');
-  await page.click('.panel--roster .hero-card[data-uid="100"]');
+  const openStar = async (uid) => {
+    if (await page.locator('[data-act="back-overview"]').count()) await page.click('[data-act="back-overview"]');
+    await page.click(`.hall-card[data-uid="${uid}"]`);
+    await page.click('[data-sub="star"]');
+  };
+  await openStar(100);
   const msg1 = await page.locator('.starup-msg').innerText();
   ok(await page.locator('[data-act="starup"]').isDisabled(), '材料受保護時升星按鈕停用');
   ok(/同名/.test(msg1) && /已鎖定 1 張/.test(msg1) && /上陣中 1 張/.test(msg1), '缺料訊息清楚標示鎖定與上陣', msg1);
@@ -197,15 +202,14 @@ const ok = (cond, name, extra = '') => { if (cond) { pass++; console.log('  PASS
     return { ok: r.ok, n: store.data.roster.cards.length === before, stars: store.card(100).stars }; });
   ok(!forced.ok && forced.n && forced.stars === 2, '指定鎖定／上陣卡當材料會被拒絕，背包不變');
   // 解鎖同名卡（UI），仍缺同陣營 SR（法正上陣、魏延鎖定）
-  await page.click('.panel--roster .hero-card[data-uid="101"]');
+  await openStar(101);
   await page.click('[data-act="lock"]');
-  await page.click('.panel--roster .hero-card[data-uid="100"]');
+  await openStar(100);
   const msg2 = await page.locator('.starup-msg').innerText();
   ok(/同陣營 SR 還差 1 張/.test(msg2) && !/同名/.test(msg2), '解鎖同名後只剩同陣營 SR 不足', msg2);
   // 補一張可用的蜀 SR
   await g(() => { window.__game.store.addCard('shu_madai'); window.__game.store.save(); });
-  await page.click('.panel--roster .tabs >> text=蜀'); await page.click('.panel--roster .tabs >> text=全部');
-  await page.click('.panel--roster .hero-card[data-uid="100"]');
+  await openStar(100);
   ok(!(await page.locator('[data-act="starup"]').isDisabled()), '材料齊全可升星');
   await page.click('[data-act="starup"]');
   const after3 = await g(() => { const s = window.__game.store; return { stars: s.card(100)?.stars, uids: s.data.roster.cards.map(c => c.uid).sort((a, b) => a - b) }; });
@@ -231,7 +235,7 @@ const ok = (cond, name, extra = '') => { if (cond) { pass++; console.log('  PASS
     const mp = await b.newPage({ viewport: vp, deviceScaleFactor: 1 });
     mp.on('pageerror', e => errors.push(`${name} pageerror: ` + e.message));
     await mp.goto(URL); await mp.waitForFunction(() => window.__game);
-    await mp.click('text=出征');
+    await mp.click('[data-nav="formation"]');
     const cs = mp.locator('.panel--formation .hero-grid .hero-card');
     for (let i = 0; i < 5; i++) await cs.nth(i).click();
     await mp.locator('.panel--formation .actions .btn--primary').click();

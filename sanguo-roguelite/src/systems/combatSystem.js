@@ -194,7 +194,7 @@ export class CombatSystem {
     this.heroes = team.map((m, i) => {
       const role = roles[m.hero.role];
       const isLeader = m.card.uid === leader;
-      const stats = buildHeroStats({ card: m.card, hero: m.hero, role, rarityScale, battle, isLeader });
+      const stats = buildHeroStats({ card: m.card, hero: m.hero, role, rarityScale, battle, isLeader, growthPerLevel: this.data.progression?.hero?.growthPerLevel ?? 0 });
       const h = {
         idx: i,
         uid: m.card.uid,

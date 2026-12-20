@@ -1,12 +1,13 @@
 // 核心狀態機與固定時間步長主迴圈。
-// 狀態：title → formation（編隊＋選關）→ battle ⇄ levelup_draft → result
-//       title ⇄ gacha（招募）、title ⇄ roster（武將／升星）
+// 狀態：title（v0.5 起為主城大廳）→ modes（副本選單）→ formation（編隊）→ battle ⇄ levelup_draft → result
+//       title ⇄ gacha（招募）、title ⇄ roster（武將總覽／詳情養成）
 // 邏輯以固定 1/60 秒更新（不同裝置、掉幀時結果一致），渲染每個畫面一次並帶入插值 alpha。
 
 export { Pool } from './pool.js';
 
 export const STATES = Object.freeze({
   TITLE: 'title',
+  MODES: 'modes',
   FORMATION: 'formation',
   GACHA: 'gacha',
   ROSTER: 'roster',
@@ -17,13 +18,14 @@ export const STATES = Object.freeze({
 
 /** 合法轉換表；不在表上的轉換會被拒絕並在 console 警告。 */
 export const TRANSITIONS = Object.freeze({
-  [STATES.TITLE]: [STATES.FORMATION, STATES.GACHA, STATES.ROSTER],
-  [STATES.FORMATION]: [STATES.TITLE, STATES.BATTLE, STATES.ROSTER, STATES.GACHA],
+  [STATES.TITLE]: [STATES.MODES, STATES.FORMATION, STATES.GACHA, STATES.ROSTER, STATES.BATTLE],
+  [STATES.MODES]: [STATES.TITLE, STATES.FORMATION, STATES.BATTLE],
+  [STATES.FORMATION]: [STATES.TITLE, STATES.MODES, STATES.BATTLE, STATES.ROSTER, STATES.GACHA],
   [STATES.GACHA]: [STATES.TITLE, STATES.ROSTER, STATES.FORMATION],
   [STATES.ROSTER]: [STATES.TITLE, STATES.GACHA, STATES.FORMATION],
   [STATES.BATTLE]: [STATES.LEVELUP_DRAFT, STATES.RESULT],
   [STATES.LEVELUP_DRAFT]: [STATES.BATTLE],
-  [STATES.RESULT]: [STATES.FORMATION, STATES.TITLE],
+  [STATES.RESULT]: [STATES.FORMATION, STATES.MODES, STATES.TITLE],
 });
 
 const STATE_NAMES = new Set(Object.values(STATES));

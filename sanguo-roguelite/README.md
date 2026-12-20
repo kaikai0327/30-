@@ -1,6 +1,13 @@
-# 三國・割草錄（v0.3.0 左守右攻）
+# 三國・割草錄（v0.5.0 主城大廳＋養成分頁）
 
 三國題材「多將守線 × 割草肉鴿」。純 HTML + ES Modules，免建置、免安裝套件。
+
+v0.5.0 依 Gemini「主城大廳、副本矩陣與養成系統分頁」指令包：
+- **主城大廳**（取代舊標題頁）：左上主公頭像／等級／總戰力（依目前編隊即時計算）／稱號欄；中央上陣武將＋陣營光圈；右側「開始挑戰」大卡（目前關卡＋最佳紀錄）與招募、歷練快捷卡；左側與底部導覽。已開放：武將、招募、圖鑑、掛機收益、編隊、升星；排行榜／好友／信件／幫會／坊市／家園為「即將開放」。導覽設定在 `data/lobby.json`。
+- **副本矩陣**：左側分頁 歷練（開放）／演武／秘境（預留）；右側斜切國風海報，文字與獎勵圖示（玉／銅／經）全部由前端疊上。設定在 `data/modes.json`（每張卡的關卡、難度、勝敗獎勵）。
+- **武將總覽／詳情**：分頁 武將／圖鑑／隊伍預設＊／快捷升星／遣散＊，職能篩選；詳情頁 屬性、3 技能欄、升級（銅幣）、重置（返還 80%）、升星（沿用鎖定保護），裝備／命格／絕技／聖獸／錦衣為預留分頁，存檔卡片已有對應空欄位。
+- **養成**（`src/systems/progressionSystem.js`，數值在 `data/progression.json`）：武將等級（每級 +4%，上限 20+10×星數）、戰力、武將共鳴（帳號前 5 高等級武將中的最低等級，純函式，目前只顯示不入戰鬥）、掛機收益、主公經驗。
+- **存檔 v2**：補銅幣、主公、掛機、各關紀錄、隊伍預設；v1 存檔自動升級、舊資料不動。
 
 v0.3.0 依 Gemini 指令包重構：
 - **左守右攻**：3～5 名武將（含 1 名主帥）固定站在左側 20～35%，面向右方自動攻擊；最左側防線有總血量，敵潮從右側推進。防線歸零即敗北，撐過時限或擊破敵軍主將即勝利。
@@ -58,6 +65,7 @@ manifest 約定（`_conventions`）：`facing:"left"` 表示原圖面向左（�
 ```
 index.html               入口
 styles/main.css          國風彩墨樣式
+styles/v05.css           v0.5 主城／副本海報／武將大廳（含手機直橫式）
 assets/manifest.json     資產登記＋fallback 設定（顏色、尺寸、錨點）
 data/                    純資料（可整表替換，不必改程式）
   characters.json        48 位武將（32 位已交付＋16 位預留）、稀有度倍率、unlockPhase
@@ -70,6 +78,9 @@ data/                    純資料（可整表替換，不必改程式）
   draft_cards.json       兵法／錦囊三選一（守線版）
   gacha_pools.json       招募機率、保底、輪替活動池、新手贈送
   star_rules.json        升星材料表
+  progression.json       v0.5 養成數值（等級、戰力、掛機、共鳴、新手銅幣）
+  modes.json             v0.5 副本矩陣（分頁、海報、勝敗獎勵）
+  lobby.json             v0.5 主城導覽（開放／即將開放）
 src/core/
   assetLoader.js         讀 manifest、缺圖降級、載入報表
   gameLoop.js            狀態機＋固定步長主迴圈（re-export Pool）
@@ -81,17 +92,23 @@ src/systems/
   draftSystem.js         三選一抽選與套用
   gachaSystem.js         招募（機率、保底、輪替）
   starUpSystem.js        升星（材料檢核、鎖定／上陣保護）
+  progressionSystem.js   v0.5 等級／戰力／共鳴／掛機／主公經驗
 src/ui/
-  screens.js             標題、編隊、招募、武將／升星、三選一、結算
+  screens.js             編隊、招募、三選一、結算（舊標題／武將頁保留未用）
+  lobby.js               v0.5 主城大廳
+  modeSelect.js          v0.5 副本矩陣（斜切海報）
+  heroHall.js            v0.5 武將總覽／圖鑑／快捷升星／詳情
+  dom.js                 共用 DOM 小工具、toast、獎勵圖示
   battleHud.js           戰鬥底部武將列＋倍速／自動放招面板
-  assetBadge.js          左上角缺圖提示
+  assetBadge.js          缺圖提示（主城／副本／武將大廳時移到右下角）
 src/main.js              組裝與狀態註冊
 tools/validate_assets.mjs 缺圖清單（Node）
 tools/import_gpt_assets.py GPT 原圖匯入（去背、轉 WebP、合併 manifest）
 tools/pack_release.py    打包（單檔 ≤ 30MB，超過自動分割 part1～3）
+tools/tests/             v3_acceptance（52 項）、v05_acceptance（59 項）、balance_sim
 ```
 
-狀態機：`title → formation → battle ⇄ levelup_draft → result`；`title ⇄ gacha`、`title ⇄ roster`。
+狀態機：`title（主城）→ modes（副本）→ battle ⇄ levelup_draft → result → title／modes／formation`；隊伍不足 3 人時改進 `formation`；`title ⇄ gacha`、`title ⇄ roster（武將大廳）`、`title ⇄ formation`。
 
 ## 打包（單檔 30MB 上限）
 

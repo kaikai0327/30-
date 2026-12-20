@@ -1,0 +1,138 @@
+{
+  "version": "0.5.0",
+  "_comment": "副本選單（斜切海報卡）。stageId 指向 stages.json；status=coming_soon 為預留卡。rewards 為戰後實際發放（勝／敗），卡片底部的掉落圖示列也由此生成。posterKey 為卡面底圖（manifest bg），預留卡可之後請 GPT 補無字海報。",
+  "tabs": [
+    {
+      "id": "lilian",
+      "name": "歷練",
+      "sub": "主線關卡",
+      "status": "live",
+      "cards": [
+        {
+          "id": "m_shu_cuiye",
+          "stageId": "stage_shu_cuiye",
+          "title": "翠野關隘",
+          "chapter": "第一章",
+          "difficulty": 1,
+          "posterKey": "bg_shu_cuiye",
+          "rewards": {
+            "victory": {
+              "jade": 480,
+              "copper": 1500,
+              "exp": 120
+            },
+            "defeat": {
+              "jade": 120,
+              "copper": 400,
+              "exp": 40
+            }
+          }
+        },
+        {
+          "id": "m_wei_guandu",
+          "stageId": "stage_wei_guandu",
+          "title": "官渡沙原",
+          "chapter": "第二章",
+          "difficulty": 2,
+          "posterKey": "bg_wei_guandu",
+          "rewards": {
+            "victory": {
+              "jade": 528,
+              "copper": 1650,
+              "exp": 132
+            },
+            "defeat": {
+              "jade": 132,
+              "copper": 440,
+              "exp": 44
+            }
+          }
+        },
+        {
+          "id": "m_wu_chibi",
+          "stageId": "stage_wu_chibi",
+          "title": "赤壁江岸",
+          "chapter": "第三章",
+          "difficulty": 3,
+          "posterKey": "bg_wu_chibi",
+          "rewards": {
+            "victory": {
+              "jade": 576,
+              "copper": 1800,
+              "exp": 144
+            },
+            "defeat": {
+              "jade": 144,
+              "copper": 480,
+              "exp": 48
+            }
+          }
+        },
+        {
+          "id": "m_qun_hulao",
+          "stageId": "stage_qun_hulao",
+          "title": "虎牢關前",
+          "chapter": "第四章",
+          "difficulty": 4,
+          "posterKey": "bg_qun_hulao",
+          "rewards": {
+            "victory": {
+              "jade": 672,
+              "copper": 2100,
+              "exp": 168
+            },
+            "defeat": {
+              "jade": 168,
+              "copper": 560,
+              "exp": 56
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "yanwu",
+      "name": "演武",
+      "sub": "挑戰／競技",
+      "status": "coming_soon",
+      "cards": [
+        {
+          "id": "m_arena",
+          "title": "演武競技",
+          "chapter": "挑戰",
+          "status": "coming_soon",
+          "posterKey": "bg_wei_guandu"
+        },
+        {
+          "id": "m_tournament",
+          "title": "天下會武",
+          "chapter": "競技",
+          "status": "coming_soon",
+          "posterKey": "bg_qun_hulao"
+        },
+        {
+          "id": "m_raid",
+          "title": "組隊討伐",
+          "chapter": "協力",
+          "status": "coming_soon",
+          "posterKey": "bg_wu_chibi"
+        }
+      ]
+    },
+    {
+      "id": "mijing",
+      "name": "秘境",
+      "sub": "資源副本",
+      "status": "coming_soon",
+      "cards": [
+        {
+          "id": "m_gold",
+          "title": "秘境奪金",
+          "chapter": "資源",
+          "status": "coming_soon",
+          "posterKey": "concept_wu_huoshao"
+        }
+      ]
+    }
+  ]
+}

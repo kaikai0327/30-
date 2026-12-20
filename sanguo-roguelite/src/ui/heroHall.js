@@ -1,0 +1,368 @@
+// 武將總覽與養成（v0.5.0）。
+// 總覽：左頁籤（武將／圖鑑／隊伍預設／快捷升星／遣散）＋卡片矩陣＋底部五職能篩選＋共鳴提示。
+// 詳情：左大立繪（左右切換、戰力、重置、底部上陣列）｜中屬性＋三技能槽＋升級｜右垂直子分頁
+//       （武將、升星已接通；裝備、命格、絕技、聖獸、錦衣為預留）。
+
+import { el, row, button, stars, fmtNum, ROLE_ICON, toast } from './dom.js';
+
+const RARITY_ORDER = { UR: 0, SSR: 1, SR: 2, TBD: 3 };
+const SKILL_DESC = {
+  sweep: '向前方橫掃，造成範圍傷害並大幅擊退。',
+  fireburst: '鎖定敵群引爆火焰，造成高額範圍傷害。',
+  shockwave: '震地衝擊波，強力擊退前排敵軍。',
+  volley: '扇形齊射多支穿透羽箭。',
+  heal: '全隊回復生命並修補防線。',
+};
+const OVERVIEW_TABS = [
+  { id: 'heroes', name: '武將', live: true },
+  { id: 'codex', name: '圖鑑', live: true },
+  { id: 'presets', name: '隊伍預設', live: false },
+  { id: 'quick', name: '快捷升星', live: true },
+  { id: 'dismiss', name: '遣散', live: false },
+];
+const SUBTABS = [
+  { id: 'hero', name: '武將', live: true },
+  { id: 'star', name: '升星', live: true },
+  { id: 'equips', name: '裝備', live: false },
+  { id: 'fate', name: '命格', live: false },
+  { id: 'ultimate', name: '絕技', live: false },
+  { id: 'beast', name: '聖獸', live: false },
+  { id: 'outfit', name: '錦衣', live: false },
+];
+const ROLE_FILTERS = ['all', 'vanguard', 'strategist', 'guard', 'tactician', 'medic'];
+
+/**
+ * @param {import('./screens.js').Screens} screens
+ * @param {object} o 見 main.js 的呼叫端
+ */
+export function showHeroHall(screens, o) {
+  const { characters, roles, factions, prog } = o;
+  const assets = screens.assets;
+  const st = {
+    view: o.initialUid != null ? 'detail' : 'overview',
+    tab: o.initialTab || 'heroes',
+    role: 'all',
+    uid: o.initialUid ?? null,
+    sub: o.initialSub || 'hero',
+    flash: null,
+  };
+  const root = el('div', 'hall');
+
+  const roleName = (r) => (r === 'all' ? '全部' : roles[r]?.name || r);
+  const sortCards = (cards) =>
+    cards
+      .map((c) => ({ c, h: characters.get(c.heroId) }))
+      .filter(({ h }) => h)
+      .sort((a, b) => prog.powerOf(b.c) - prog.powerOf(a.c) || (RARITY_ORDER[a.h.rarity] ?? 9) - (RARITY_ORDER[b.h.rarity] ?? 9) || a.c.uid - b.c.uid);
+  const filtered = (v) => sortCards(v.cards).filter(({ h }) => st.role === 'all' || h.role === st.role);
+
+  const heroTile = (c, h, v, extra = {}) => {
+    const t = el('button', `hall-card${c?.locked ? ' is-locked' : ''}${extra.dim ? ' is-dim' : ''}`);
+    t.type = 'button';
+    t.style.setProperty('--fc', assets.factionColor(h.faction).fill);
+    t.dataset.hero = h.id;
+    if (c) t.dataset.uid = String(c.uid);
+    const img = el('img');
+    img.alt = h.name;
+    img.loading = 'lazy';
+    img.src = assets.url('chars', h.portraitKey || h.assetKey);
+    t.append(img, el('span', `rarity rarity--${h.rarity}`, h.rarity === 'TBD' ? '待定' : h.rarity));
+    t.append(el('span', 'hall-card__role', ROLE_ICON[h.role] || '?'));
+    const foot = el('span', 'hall-card__foot');
+    foot.append(el('b', null, h.name));
+    if (c) foot.append(el('span', null, `Lv ${c.level ?? 1}`));
+    t.append(foot);
+    if (c) t.append(el('span', 'hall-card__stars', stars(c.stars) + (c.appearanceStage ? ' 覺' : '')));
+    if (c && v.formation.uids.includes(c.uid)) t.append(el('span', 'hall-card__tag', '上陣'));
+    if (c?.locked) t.append(el('span', 'hall-card__lock', '鎖'));
+    if (extra.label) t.append(el('span', 'hall-card__tag hall-card__tag--soft', extra.label));
+    return t;
+  };
+
+  const header = (v, title, backFn) => {
+    const head = el('div', 'hall-head');
+    const back = button(backFn === o.onBack ? '返回主城' : '返回總覽', 'btn--ghost btn--mini', backFn);
+    back.dataset.act = backFn === o.onBack ? 'back' : 'back-overview';
+    const res = v.resonance;
+    const resEl = el('span', `hall-res${res.active ? ' is-on' : ''}`, res.active ? `武將共鳴 Lv ${res.level}` : `共鳴未啟動（還差 ${res.need} 位武將）`);
+    resEl.dataset.resonance = String(res.level);
+    resEl.title = '共鳴等級＝帳號內等級最高的前 5 位武將中的最低等級';
+    head.append(back, el('h2', 'section-title', title), resEl, el('span', 'cur cur--jade', `玉璽 ${fmtNum(v.jade)}`), el('span', 'cur cur--copper', `銅幣 ${fmtNum(v.copper)}`));
+    return head;
+  };
+
+  // ---- 總覽 ----
+  const renderOverview = (v) => {
+    const tabs = el('nav', 'hall-tabs');
+    for (const t of OVERVIEW_TABS) {
+      const b = el('button', `hall-tab${st.tab === t.id ? ' is-active' : ''}${t.live ? '' : ' is-soon'}`, t.name);
+      b.type = 'button';
+      b.dataset.tab = t.id;
+      b.addEventListener('click', () => {
+        if (!t.live) return toast(root, `「${t.name}」即將開放`);
+        st.tab = t.id;
+        render();
+      });
+      tabs.append(b);
+    }
+    const main = el('div', 'hall-main');
+    const grid = el('div', 'hall-grid');
+    if (st.tab === 'heroes') {
+      const list = filtered(v);
+      if (!list.length) grid.append(el('p', 'muted', '這個職能還沒有武將。'));
+      for (const { c, h } of list) {
+        const t = heroTile(c, h, v);
+        t.addEventListener('click', () => openDetail(c.uid));
+        grid.append(t);
+      }
+    } else if (st.tab === 'codex') {
+      const owned = new Map();
+      for (const { c, h } of sortCards(v.cards)) if (!owned.has(h.id)) owned.set(h.id, c);
+      const all = [...characters.values()]
+        .filter((h) => st.role === 'all' || h.role === st.role)
+        .sort((a, b) => (a.placeholder ? 1 : 0) - (b.placeholder ? 1 : 0) || (RARITY_ORDER[a.rarity] ?? 9) - (RARITY_ORDER[b.rarity] ?? 9) || a.id.localeCompare(b.id));
+      const released = [...characters.values()].filter((h) => !h.placeholder);
+      const have = released.filter((h) => owned.has(h.id)).length;
+      main.append(el('p', 'hall-codex-sum', `已收集 ${have}／${released.length}（另有第 2 批 ${characters.size - released.length} 位待開放）`));
+      for (const h of all) {
+        const c = owned.get(h.id);
+        const t = heroTile(c || null, h, v, { dim: !c, label: h.placeholder ? '第 2 批' : c ? null : '未獲得' });
+        t.addEventListener('click', () => {
+          if (c) openDetail(c.uid);
+          else toast(root, h.placeholder ? '第 2 批武將，尚未開放' : `${h.name}：尚未獲得，可從招募取得`);
+        });
+        grid.append(t);
+      }
+    } else if (st.tab === 'quick') {
+      const ready = sortCards(v.cards).filter(({ c }) => o.starCheck(c.uid).ok);
+      if (!ready.length) grid.append(el('p', 'muted', '目前沒有材料齊全、可升星的武將。'));
+      for (const { c, h } of ready) {
+        const chk = o.starCheck(c.uid);
+        const box = el('div', 'hall-quick');
+        const t = heroTile(c, h, v);
+        t.addEventListener('click', () => openDetail(c.uid, 'star'));
+        const go = button(`升星 ${chk.from}★→${chk.to}★`, 'btn--primary btn--mini', () => {
+          const r = o.onStarUp(c.uid);
+          toast(root, r.ok ? `升星成功：${r.message}` : r.message);
+          render();
+        });
+        go.dataset.act = 'quick-starup';
+        box.append(t, go);
+        grid.append(box);
+      }
+    }
+    main.append(grid);
+    const filters = el('nav', 'hall-filters');
+    for (const r of ROLE_FILTERS) {
+      const b = el('button', `hall-filter${st.role === r ? ' is-active' : ''}`);
+      b.type = 'button';
+      b.dataset.role = r;
+      b.append(el('i', null, r === 'all' ? '全' : ROLE_ICON[r]), el('span', null, roleName(r)));
+      b.addEventListener('click', () => {
+        st.role = r;
+        render();
+      });
+      filters.append(b);
+    }
+    const body = el('div', 'hall-body');
+    body.append(tabs, main);
+    root.replaceChildren(header(v, '武將', o.onBack), body, filters);
+  };
+
+  // ---- 詳情 ----
+  const openDetail = (uid, sub = 'hero') => {
+    st.view = 'detail';
+    st.uid = uid;
+    st.sub = sub;
+    st.flash = null;
+    render();
+  };
+
+  const renderDetail = (v) => {
+    const card = v.cards.find((c) => c.uid === st.uid);
+    if (!card) {
+      st.view = 'overview';
+      return renderOverview(v);
+    }
+    const hero = characters.get(card.heroId);
+    const role = roles[hero.role];
+    const isLeader = v.formation.leaderUid === card.uid;
+    const list = filtered(v);
+    const idx = list.findIndex((x) => x.c.uid === card.uid);
+
+    // 左：立繪
+    const left = el('div', 'hd-left');
+    left.style.setProperty('--fc', assets.factionColor(hero.faction).fill);
+    const art = el('div', 'hd-art');
+    const img = el('img');
+    img.alt = hero.name;
+    img.src = assets.url('chars', hero.portraitKey || hero.assetKey);
+    const step = (d) => {
+      if (!list.length) return;
+      const n = list[(Math.max(0, idx) + d + list.length) % list.length];
+      openDetail(n.c.uid, st.sub);
+    };
+    const prev = button('‹', 'hd-arrow hd-arrow--l', () => step(-1));
+    prev.setAttribute('aria-label', '上一位');
+    prev.dataset.act = 'prev';
+    const next = button('›', 'hd-arrow hd-arrow--r', () => step(1));
+    next.setAttribute('aria-label', '下一位');
+    next.dataset.act = 'next';
+    art.append(img, prev, next, el('span', `rarity rarity--${hero.rarity}`, hero.rarity));
+    const name = el('div', 'hd-name');
+    name.append(
+      el('strong', null, hero.name),
+      el('span', 'muted', `${factions.factions[hero.faction]?.name || hero.faction}・${role?.name || hero.role}`),
+      el('span', 'hd-stars', stars(card.stars) + (card.appearanceStage ? '　覺醒' : '')),
+    );
+    const power = el('div', 'hd-power');
+    power.dataset.power = String(prog.powerOf(card, { isLeader }));
+    power.append(el('span', null, '戰力'), el('b', null, fmtNum(prog.powerOf(card, { isLeader }))));
+    const reset = button('重置', 'btn--mini', () => {
+      if (!window.confirm(`把 ${hero.name} 重置為 Lv 1？會返還部分銅幣。`)) return;
+      st.flash = o.onReset(card.uid);
+      render();
+    });
+    reset.dataset.act = 'reset';
+    const lock = button(card.locked ? '解除鎖定' : '鎖定', 'btn--mini', () => {
+      o.onToggleLock(card.uid);
+      render();
+    });
+    lock.dataset.act = 'lock';
+    const team = el('div', 'hd-team');
+    for (const uid of v.formation.uids) {
+      const c = v.cards.find((x) => x.uid === uid);
+      const h = c && characters.get(c.heroId);
+      if (!h) continue;
+      const b = el('button', `hd-team__m${uid === card.uid ? ' is-active' : ''}`);
+      b.type = 'button';
+      b.style.setProperty('--fc', assets.factionColor(h.faction).fill);
+      const im = el('img');
+      im.alt = h.name;
+      im.src = assets.url('chars', h.portraitKey || h.assetKey);
+      b.append(im);
+      b.title = h.name;
+      b.addEventListener('click', () => openDetail(uid, st.sub));
+      team.append(b);
+    }
+    if (!v.formation.uids.length) team.append(el('span', 'muted', '尚未編隊'));
+    left.append(art, name, row('hd-left__actions', power, lock, reset), el('span', 'hd-team__label', '上陣'), team);
+
+    // 中：依子分頁
+    const mid = el('div', 'hd-mid');
+    if (st.sub === 'hero') {
+      const s = prog.statsOf(card, { isLeader });
+      const info = prog.levelInfo(card);
+      const nextS = info.atCap ? null : prog.statsOf({ ...card, level: info.level + 1 }, { isLeader });
+      const stat = (label, val, nv, key) => {
+        const r = el('div', 'hd-stat');
+        r.dataset.stat = key;
+        r.append(el('span', null, label), el('b', null, fmtNum(val)));
+        if (nv != null && Math.floor(nv) > Math.floor(val)) r.append(el('em', null, `+${Math.floor(nv) - Math.floor(val)}`));
+        return r;
+      };
+      const stats = el('div', 'hd-stats');
+      stats.append(stat('攻擊', s.atk, nextS?.atk, 'atk'), stat('生命', s.hp, nextS?.hp, 'hp'), stat('防禦', s.def, nextS?.def, 'def'));
+      const skills = el('div', 'hd-skills');
+      const slot = (kind, title, desc, open) => {
+        const d = el('div', `hd-skill${open ? '' : ' is-locked'}`);
+        d.append(el('i', null, kind), el('strong', null, title), el('span', null, desc));
+        return d;
+      };
+      skills.append(
+        slot('招式', role?.skill?.name || '—', SKILL_DESC[role?.skill?.type] || '', true),
+        slot('覺醒', card.appearanceStage ? '覺醒・外觀已解鎖' : '覺醒', card.appearanceStage ? '5★ 覺醒，覺醒外觀圖交付後自動套用。' : '升到 5★ 解鎖。', !!card.appearanceStage),
+        slot('天賦', '天賦', '即將開放。', false),
+      );
+      const lvRow = el('div', 'hd-level');
+      lvRow.append(el('span', 'hd-level__lv', `Lv ${info.level}／${info.cap}`));
+      if (info.atCap) lvRow.append(el('span', 'muted', '已達上限（升星可提高上限）'));
+      else {
+        lvRow.append(el('span', 'hd-level__cost', `升級需 銅幣 ${fmtNum(info.cost)}`));
+        const up = button('升級', 'btn--primary', () => {
+          st.flash = o.onLevelUp(card.uid, 1);
+          render();
+        });
+        up.dataset.act = 'levelup';
+        up.disabled = v.copper < info.cost;
+        const up5 = button('升 5 級', '', () => {
+          st.flash = o.onLevelUp(card.uid, 5);
+          render();
+        });
+        up5.dataset.act = 'levelup5';
+        up5.disabled = v.copper < info.cost;
+        lvRow.append(up, up5);
+      }
+      mid.append(el('h3', 'hd-h', '屬性'), stats, el('h3', 'hd-h', '技能'), skills, lvRow);
+      if (v.resonance.active && card.level < v.resonance.level) {
+        mid.append(el('p', 'hd-res-hint', `共鳴提示：此武將低於共鳴等級 Lv ${v.resonance.level}（共鳴加成目前只顯示，尚未套用到戰鬥）`));
+      }
+    } else if (st.sub === 'star') {
+      const chk = o.starCheck(card.uid);
+      const up = button(chk.to ? `升星 ${chk.from}★→${chk.to}★` : '已滿星', 'btn--primary', () => {
+        st.flash = o.onStarUp(card.uid);
+        render();
+      });
+      up.dataset.act = 'starup';
+      up.disabled = !chk.ok;
+      const inForm = v.formation.uids.includes(card.uid);
+      mid.append(
+        el('h3', 'hd-h', '升星'),
+        el('p', 'hd-stars hd-stars--big', stars(card.stars)),
+        el('p', 'muted', `${inForm ? '上陣中（不可當材料）　' : ''}${card.locked ? '已鎖定（不可當材料）' : ''}`),
+        el('p', `starup-msg ${chk.ok ? 'is-ok' : 'is-warn'}`, chk.message),
+        el('p', 'muted', '材料規則：鎖定或上陣中的卡一律不會被吃；同陣營材料不收同名卡。等級上限隨星數提高。'),
+        row('actions actions--left', up),
+      );
+    } else {
+      const t = SUBTABS.find((x) => x.id === st.sub);
+      mid.append(
+        el('h3', 'hd-h', t.name),
+        el('div', 'hd-soon', '即將開放'),
+        el('p', 'muted', `已在存檔建立預留欄位 card.${t.id}，功能開放後直接接上。`),
+      );
+    }
+    if (st.flash) mid.append(el('p', `notice ${st.flash.ok ? 'is-ok' : ''}`, st.flash.ok && st.sub === 'star' ? `升星成功：${st.flash.message}` : st.flash.message));
+
+    // 右：子分頁
+    const subs = el('nav', 'hd-subs');
+    for (const t of SUBTABS) {
+      const b = el('button', `hd-sub${st.sub === t.id ? ' is-active' : ''}${t.live ? '' : ' is-soon'}`, t.name);
+      b.type = 'button';
+      b.dataset.sub = t.id;
+      b.addEventListener('click', () => {
+        st.sub = t.id;
+        st.flash = null;
+        render();
+      });
+      subs.append(b);
+    }
+
+    const body = el('div', 'hd-body');
+    body.append(left, mid, subs);
+    root.replaceChildren(
+      header(v, '武將詳情', () => {
+        st.view = 'overview';
+        render();
+      }),
+      body,
+    );
+  };
+
+  const render = () => {
+    const v = o.getView();
+    if (st.view === 'detail') renderDetail(v);
+    else renderOverview(v);
+  };
+
+  render();
+  screens._mount('screen--hall', root);
+  screens._setKeys((e) => {
+    if (e.code !== 'Escape') return;
+    if (st.view === 'detail') {
+      st.view = 'overview';
+      render();
+    } else o.onBack();
+  });
+  return { refresh: render };
+}

@@ -67,14 +67,16 @@ export function computeBonds(heroes, bonds) {
 
 /**
  * 由卡片實例組出戰鬥用武將數值。
- * 稀有度倍率作用在 maxHp 與 damage；星級每升一星 +starBonusPerStar；主帥額外傷害加成。
+ * 稀有度倍率作用在 maxHp 與 damage；星級每升一星 +starBonusPerStar；等級每升一級 +growthPerLevel；主帥額外傷害加成。
  */
-export function buildHeroStats({ card, hero, role, rarityScale, battle, isLeader }) {
+export function buildHeroStats({ card, hero, role, rarityScale, battle, isLeader, growthPerLevel = 0 }) {
   const s = { ...HERO_BASE, ...(role?.stats || {}) };
   const rs = rarityScale?.[hero.rarity] ?? 1;
   const star = 1 + (battle?.starBonusPerStar ?? 0.1) * Math.max(0, (card?.stars ?? 1) - 1);
-  s.maxHp = Math.round(s.maxHp * rs * star);
-  s.damage = s.damage * rs * star;
+  // v0.5：武將等級成長（Lv1 = ×1，不影響既有平衡基準）
+  const lv = 1 + growthPerLevel * Math.max(0, (card?.level ?? 1) - 1);
+  s.maxHp = Math.round(s.maxHp * rs * star * lv);
+  s.damage = s.damage * rs * star * lv;
   if (isLeader) s.damage *= 1 + (battle?.leaderBonus?.damageMult ?? 0);
   return s;
 }

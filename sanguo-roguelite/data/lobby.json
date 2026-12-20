@@ -1,0 +1,74 @@
+{
+  "version": "0.5.0",
+  "_comment": "主城大廳導覽。status=live 可用，coming_soon 點擊顯示「即將開放」。action 對應 main.js 的處理。",
+  "side": [
+    {
+      "id": "heroes",
+      "name": "武將",
+      "status": "live",
+      "action": "heroes"
+    },
+    {
+      "id": "gacha",
+      "name": "招募",
+      "status": "live",
+      "action": "gacha"
+    },
+    {
+      "id": "codex",
+      "name": "圖鑑",
+      "status": "live",
+      "action": "codex"
+    },
+    {
+      "id": "idle",
+      "name": "掛機",
+      "status": "live",
+      "action": "idle"
+    },
+    {
+      "id": "rank",
+      "name": "排行榜",
+      "status": "coming_soon"
+    },
+    {
+      "id": "friends",
+      "name": "好友",
+      "status": "coming_soon"
+    },
+    {
+      "id": "mail",
+      "name": "信件",
+      "status": "coming_soon"
+    }
+  ],
+  "bottom": [
+    {
+      "id": "formation",
+      "name": "編隊",
+      "status": "live",
+      "action": "formation"
+    },
+    {
+      "id": "starup",
+      "name": "升星",
+      "status": "live",
+      "action": "starup"
+    },
+    {
+      "id": "guild",
+      "name": "幫會",
+      "status": "coming_soon"
+    },
+    {
+      "id": "market",
+      "name": "坊市",
+      "status": "coming_soon"
+    },
+    {
+      "id": "home",
+      "name": "家園",
+      "status": "coming_soon"
+    }
+  ]
+}

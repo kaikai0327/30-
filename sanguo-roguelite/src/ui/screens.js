@@ -1,6 +1,8 @@
 // DOM 介面層：標題、編隊（選將＋選關）、招募、武將／升星、三選一、結算。
 // 只負責顯示與回呼，不持有遊戲狀態；需要重繪時由回呼回傳最新資料。
 
+import { rewardChip } from './dom.js';
+
 const RARITY_ORDER = { UR: 0, SSR: 1, SR: 2, TBD: 3 };
 const ROLE_NAMES_FALLBACK = { vanguard: '猛將', strategist: '謀士', guard: '虎衛', tactician: '奇佐', medic: '醫官' };
 
@@ -475,8 +477,8 @@ export class Screens {
     });
   }
 
-  /** @param {{ summary:object, build:Array, rewards?:{jade:number}, onRetry:()=>void, onTitle:()=>void }} o */
-  showResult({ summary, build, rewards, onRetry, onTitle }) {
+  /** @param {{ summary:object, build:Array, rewards?:{jade:number,copper?:number,exp?:number,newRecord?:boolean,playerLevelUps?:number,playerLevel?:number}, onRetry:()=>void, onTitle:()=>void, onModes?:()=>void }} o */
+  showResult({ summary, build, rewards, onRetry, onTitle, onModes }) {
     const win = summary.outcome === 'victory';
     const panel = el('div', `panel panel--result ${win ? 'is-win' : 'is-lose'}`);
     const stats = el('dl', 'stats');
@@ -489,8 +491,13 @@ export class Screens {
       ['擊破', String(summary.kills)],
       ['總傷害', summary.damage.toLocaleString()],
     ];
-    if (rewards) rows.push(['獎勵', `玉璽 +${rewards.jade}`]);
     for (const [k, v] of rows) stats.append(el('dt', null, k), el('dd', null, v));
+    const rw = el('div', 'result-rewards');
+    if (rewards) {
+      for (const k of ['jade', 'copper', 'exp']) if (rewards[k]) rw.append(rewardChip(k, rewards[k]));
+      if (rewards.newRecord) rw.append(el('span', 'chip chip--record', '新紀錄'));
+      if (rewards.playerLevelUps > 0) rw.append(el('span', 'chip chip--record', `主公升至 Lv ${rewards.playerLevel}`));
+    }
     const team = el('div', 'chips');
     for (const t of summary.team) team.append(el('span', 'chip', `${t.isLeader ? '帥・' : ''}${t.name} ${t.damage.toLocaleString()}`));
     const chips = el('div', 'chips');
@@ -501,12 +508,18 @@ export class Screens {
     }
     panel.append(
       el('h1', 'title', win ? '凱旋' : '兵敗'),
+      rw,
       stats,
       el('h2', 'section-title', '武將傷害'),
       team,
       el('h2', 'section-title', '本局 Build'),
       chips,
-      row('actions', button('回標題', 'btn--ghost', onTitle), button('再戰', 'btn--primary', onRetry)),
+      row(
+        'actions',
+        button('回主城', 'btn--ghost', onTitle),
+        ...(onModes ? [button('返回副本', 'btn--ghost', onModes)] : []),
+        button('再戰', 'btn--primary', onRetry),
+      ),
     );
     this._mount('screen--result', panel);
     this._setKeys((e) => {

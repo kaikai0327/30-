@@ -4,6 +4,7 @@ import { AssetLoader } from './core/assetLoader.js';
 import { GameLoop, StateMachine, STATES } from './core/gameLoop.js';
 import { SaveStore } from './core/saveStore.js';
 import { computeBonds } from './systems/bondSystem.js';
+import { ProgressionSystem, playerExpToNext } from './systems/progressionSystem.js';
 import { CombatSystem } from './systems/combatSystem.js';
 import { DraftSystem } from './systems/draftSystem.js';
 import { GachaSystem } from './systems/gachaSystem.js';
@@ -11,13 +12,15 @@ import { StarUpSystem } from './systems/starUpSystem.js';
 import { AssetBadge } from './ui/assetBadge.js';
 import { BattleHud } from './ui/battleHud.js';
 import { Screens } from './ui/screens.js';
+import { showLobby } from './ui/lobby.js';
+import { showModeSelect } from './ui/modeSelect.js';
+import { showHeroHall } from './ui/heroHall.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const bootEl = document.getElementById('boot');
 
-// 戰後獎勵（暫定，待 Gemini 定數值）
-const REWARD = { victory: 480, defeat: 120 };
+// 戰後獎勵改由 data/modes.json 各副本卡設定（v0.5.0）
 
 async function loadJSON(url) {
   const res = await fetch(url, { cache: 'no-cache' });
@@ -30,7 +33,7 @@ async function boot() {
   const badge = new AssetBadge(document.getElementById('asset-badge'));
   assets.onReportChange = (r) => badge.render(r);
 
-  const [report, characters, roles, factions, enemies, stages, draftCards, battle, bonds, gachaCfg, starRules] = await Promise.all([
+  const [report, characters, roles, factions, enemies, stages, draftCards, battle, bonds, gachaCfg, starRules, progCfg, modes, lobbyNav] = await Promise.all([
     assets.load((done, total) => {
       bootEl.textContent = `載入素材 ${done}/${total}`;
     }),
@@ -44,23 +47,28 @@ async function boot() {
     loadJSON('data/bonds.json'),
     loadJSON('data/gacha_pools.json'),
     loadJSON('data/star_rules.json'),
+    loadJSON('data/progression.json'),
+    loadJSON('data/modes.json'),
+    loadJSON('data/lobby.json'),
   ]);
   badge.render(report);
 
   const charById = new Map(characters.characters.map((c) => [c.id, c]));
-  const store = new SaveStore({ defaults: { starterJade: gachaCfg.starterJade, starterHeroes: gachaCfg.starterHeroes } });
+  const store = new SaveStore({ defaults: { starterJade: gachaCfg.starterJade, starterHeroes: gachaCfg.starterHeroes, starterCopper: progCfg.starter.copper } });
   const save = store.load();
   // 存檔裡若有已移除的武將 id，略過不顯示（不刪資料）
   const ownedCards = () => store.data.roster.cards.filter((c) => charById.has(c.heroId));
 
   const combat = new CombatSystem({
     assets,
-    data: { roles: roles.roles, enemies: enemies.enemies, rarityScale: characters.rarityScale, battle, bonds },
+    data: { roles: roles.roles, enemies: enemies.enemies, rarityScale: characters.rarityScale, battle, bonds, progression: progCfg },
   });
   const draft = new DraftSystem(draftCards.cards);
   const gacha = new GachaSystem({ characters: characters.characters, config: gachaCfg });
   gacha.importState(save.gacha);
   const starUp = new StarUpSystem({ characters: characters.characters, rules: starRules });
+  const prog = new ProgressionSystem({ config: progCfg, characters: charById, roles: roles.roles, rarityScale: characters.rarityScale, battle });
+  const modeCardOf = (stageId) => modes.tabs.flatMap((t) => t.cards).find((c) => c.stageId === stageId) || null;
   const screens = new Screens(document.getElementById('screen'), assets);
   const hud = new BattleHud(document.getElementById('battle-hud'), assets);
   combat.setSpeed(save.settings.speed);
@@ -96,14 +104,80 @@ async function boot() {
   const sm = new StateMachine({});
   const idle = { update: (_c, dt) => (idleT += dt) };
 
+  const currentStage = () => stages.stages.find((x) => x.id === store.data.formation.stageId) || stages.stages[0];
+  const teamCards = () => store.sanitizeFormation().uids.map((u) => store.card(u)).filter(Boolean);
+  const hallOpts = { initialTab: 'heroes' };
+  /** 依目前編隊直接出戰；隊伍不足時改進編隊畫面。 */
+  const sortie = (stageId) => {
+    if (stageId) store.data.formation.stageId = stageId;
+    persist();
+    const f = store.sanitizeFormation();
+    if (f.uids.length < battle.team.min) return sm.change(STATES.FORMATION);
+    const stage = currentStage();
+    const team = f.uids.map((uid) => ({ card: store.card(uid), hero: charById.get(store.card(uid).heroId) }));
+    lastRun = { team, leaderUid: f.leaderUid, stage };
+    sm.change(STATES.BATTLE, { newRun: true, ...lastRun });
+  };
+
   sm.register(STATES.TITLE, {
     ...idle,
     enter() {
-      screens.showTitle({
-        jade: store.data.jade,
-        onSortie: () => sm.change(STATES.FORMATION),
-        onGacha: () => sm.change(STATES.GACHA),
-        onRoster: () => sm.change(STATES.ROSTER),
+      showLobby(screens, {
+        nav: lobbyNav,
+        getView: () => {
+          const d = store.data;
+          const cards = teamCards();
+          const leader = cards.find((c) => c.uid === d.formation.leaderUid) || cards[0];
+          const st = currentStage();
+          const mc = modeCardOf(st.id);
+          return {
+            player: { ...d.player, expNext: playerExpToNext(d.player.level, progCfg) },
+            avatar: leader ? charById.get(leader.heroId) : null,
+            power: prog.teamPower(cards, d.formation.leaderUid),
+            jade: d.jade,
+            copper: d.copper,
+            team: cards.map((c) => ({ card: c, hero: charById.get(c.heroId), isLeader: c.uid === d.formation.leaderUid })),
+            stage: { name: st.name, chapter: mc ? `${mc.chapter}・${mc.title}` : '歷練' },
+            record: d.records[st.id] || null,
+            idle: prog.idlePreview(d),
+          };
+        },
+        onAction: (a) => {
+          if (a === 'heroes' || a === 'codex' || a === 'starup') {
+            hallOpts.initialTab = a === 'codex' ? 'codex' : a === 'starup' ? 'quick' : 'heroes';
+            sm.change(STATES.ROSTER);
+          } else if (a === 'gacha') sm.change(STATES.GACHA);
+          else if (a === 'formation') sm.change(STATES.FORMATION);
+          else if (a === 'modes') sm.change(STATES.MODES);
+          else if (a === 'autoform') {
+            const f = prog.recommendFormation(ownedCards(), battle.team.max);
+            store.data.formation = { ...store.data.formation, ...f };
+            persist();
+          }
+        },
+        onStart: () => sm.change(STATES.MODES),
+        onCollectIdle: () => {
+          const got = prog.collectIdle(store.data);
+          persist();
+          return got;
+        },
+      });
+    },
+    render() {
+      combat.renderBackdrop(ctx, idleT, currentStage().bgKey);
+    },
+  });
+
+  sm.register(STATES.MODES, {
+    ...idle,
+    enter() {
+      showModeSelect(screens, {
+        modes,
+        stages: stages.stages,
+        getView: () => ({ jade: store.data.jade, copper: store.data.copper, records: store.data.records, selectedStageId: store.data.formation.stageId }),
+        onPick: (stageId) => sortie(stageId),
+        onFormation: () => sm.change(STATES.FORMATION),
+        onBack: () => sm.change(STATES.TITLE),
       });
     },
     render() {
@@ -194,12 +268,25 @@ async function boot() {
     enter() {
       const formationUids = () => store.data.formation.uids;
       const roster = () => ({ cards: ownedCards(), nextUid: store.data.roster.nextUid });
-      screens.showRoster({
+      const opts = { ...hallOpts };
+      hallOpts.initialTab = 'heroes';
+      showHeroHall(screens, {
         characters: charById,
         roles: roles.roles,
         factions,
-        getView: () => ({ cards: ownedCards(), formationUids: formationUids() }),
-        check: (uid) => starUp.check(roster(), uid, { formation: formationUids() }),
+        prog,
+        initialTab: opts.initialTab,
+        getView: () => {
+          const cards = ownedCards();
+          return {
+            cards,
+            formation: store.data.formation,
+            jade: store.data.jade,
+            copper: store.data.copper,
+            resonance: prog.resonance(cards),
+          };
+        },
+        starCheck: (uid) => starUp.check(roster(), uid, { formation: formationUids() }),
         onToggleLock: (uid) => {
           const c = store.card(uid);
           store.setLocked(uid, !c.locked);
@@ -211,6 +298,16 @@ async function boot() {
             store.sanitizeFormation();
             persist();
           }
+          return res;
+        },
+        onLevelUp: (uid, times) => {
+          const res = prog.levelUp(store.data, store.card(uid), times);
+          if (res.ok) persist();
+          return res;
+        },
+        onReset: (uid) => {
+          const res = prog.resetLevel(store.data, store.card(uid));
+          if (res.ok) persist();
           return res;
         },
         onBack: () => sm.change(STATES.TITLE),
@@ -281,14 +378,26 @@ async function boot() {
   sm.register(STATES.RESULT, {
     enter() {
       const summary = combat.getSummary();
-      const jade = summary.outcome === 'victory' ? REWARD.victory : REWARD.defeat;
-      store.data.jade += jade;
+      const win = summary.outcome === 'victory';
+      const mc = modeCardOf(summary.stage.id);
+      const rw = (mc?.rewards && (win ? mc.rewards.victory : mc.rewards.defeat)) || { jade: win ? 480 : 120, copper: 0, exp: 0 };
+      const d = store.data;
+      d.jade += rw.jade || 0;
+      d.copper += rw.copper || 0;
+      const levelUps = prog.addPlayerExp(d, rw.exp || 0);
+      const newRecord = store.recordRun(summary.stage.id, {
+        outcome: summary.outcome,
+        time: summary.time,
+        kills: summary.kills,
+        wallPct: summary.wall.maxHp ? summary.wall.hp / summary.wall.maxHp : 0,
+      });
       persist();
       screens.showResult({
         summary,
         build: draft.getBuild(),
-        rewards: { jade },
+        rewards: { ...rw, newRecord, playerLevelUps: levelUps, playerLevel: d.player.level },
         onRetry: () => sm.change(STATES.FORMATION),
+        onModes: () => sm.change(STATES.MODES),
         onTitle: () => sm.change(STATES.TITLE),
       });
     },
@@ -311,7 +420,7 @@ async function boot() {
   loop.start();
 
   // 除錯／自動化測試用：在 console 輸入 __game 查看
-  window.__game = { assets, report, sm, combat, draft, gacha, starUp, store, hud, charById, get lastRun() { return lastRun; } };
+  window.__game = { assets, report, sm, combat, draft, gacha, starUp, store, hud, charById, prog, modes, get lastRun() { return lastRun; } };
 }
 
 boot().catch((err) => {

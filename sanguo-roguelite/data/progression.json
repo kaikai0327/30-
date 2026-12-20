@@ -1,0 +1,49 @@
+{
+  "version": "0.5.0",
+  "_comment": "v0.5.0 養成數值（Claude 暫定，待 Gemini 定案）。武將等級：每級生命／攻擊 +growthPerLevel；上限 = levelCapBase + levelCapPerStar × 星數。升級花費銅幣 = costBase × costGrowth^(等級-1)。重置返還 refundRate 的已花銅幣。",
+  "hero": {
+    "growthPerLevel": 0.04,
+    "levelCapBase": 20,
+    "levelCapPerStar": 10,
+    "costBase": 120,
+    "costGrowth": 1.12,
+    "refundRate": 0.8
+  },
+  "player": {
+    "expBase": 100,
+    "expPerLevel": 60,
+    "_note": "升到下一級所需經驗 = expBase + expPerLevel × (等級-1)"
+  },
+  "power": {
+    "_note": "戰力 = Σ(生命×hp + 攻擊×atk + 防禦×def)，只算目前上陣武將",
+    "hp": 0.6,
+    "atk": 24,
+    "def": 45
+  },
+  "idle": {
+    "_note": "掛機收益：離線也累積，上限 capHours 小時",
+    "copperPerMin": 20,
+    "jadePerMin": 0.2,
+    "expPerMin": 0,
+    "capHours": 12
+  },
+  "resonance": {
+    "_note": "共鳴等級 = 帳號內等級最高的前 topN 位武將中的最低等級。applyToCombat=false：目前只顯示與預留計算，尚未套用到戰鬥數值。",
+    "topN": 5,
+    "applyToCombat": false
+  },
+  "reserved": {
+    "_note": "v0.5 預留欄位（coming_soon）：存檔中每張卡已建立空欄位，之後實作時直接填值",
+    "cardFields": [
+      "equips",
+      "fate",
+      "ultimate",
+      "beast",
+      "outfit"
+    ]
+  },
+  "starter": {
+    "_note": "新存檔贈送（舊存檔升級時也補發一次）",
+    "copper": 5000
+  }
+}
