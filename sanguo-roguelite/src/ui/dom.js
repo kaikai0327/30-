@@ -67,3 +67,37 @@ export function artImg(assets, cat, key, cls = null) {
 
 /** 招募池 → 卡背 key（v0.5.2 暫定：常駐＝點將台、限時＝秘籍閣）。 */
 export const POOL_CARDBACK = { standard: 'cardback_dianjiang', event: 'cardback_mijige' };
+
+/**
+ * v0.6.0：把 manifest 的 ui 類素材變成 CSS 變數與 <html> class，按鈕樣式據此切換。
+ * 有圖 → --ui-<key>: url(...) ＋ class ui-<key>；缺圖 → 不加，CSS 走國風漸層 fallback。
+ */
+export function applyUiArt(assets, root = document.documentElement) {
+  const keys = Object.keys(assets.manifest?.ui || {}).filter((k) => !k.startsWith('_'));
+  const on = [];
+  for (const key of keys) {
+    const r = assets.get('ui', key);
+    root.classList.toggle(`ui-${key}`, !!r.ok);
+    if (r.ok) {
+      // 必須用絕對網址：CSS 變數裡的相對 url() 會以「使用它的樣式表」為基準解析（styles/ 底下），導致 404
+      root.style.setProperty(`--ui-${key}`, `url("${new URL(r.url, document.baseURI).href}")`);
+      on.push(key);
+    } else root.style.removeProperty(`--ui-${key}`);
+  }
+  return on;
+}
+
+/** 職能小圖示（有圖用圖，缺圖用單字）。 */
+export function roleIcon(assets, role, cls = 'role-ic') {
+  const span = el('span', cls);
+  span.dataset.role = role;
+  const img = artImg(assets, 'ui', `icon_role_${role}`);
+  if (img) {
+    span.classList.add('has-art');
+    span.append(img);
+    span.title = ROLE_NAMES[role] || role;
+  } else span.textContent = ROLE_ICON[role] || '?';
+  return span;
+}
+
+export const ROLE_NAMES = { vanguard: '猛將', strategist: '謀士', guard: '虎衛', tactician: '奇佐', medic: '醫官' };

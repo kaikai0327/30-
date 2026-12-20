@@ -15,6 +15,7 @@ import { Screens } from './ui/screens.js';
 import { showLobby } from './ui/lobby.js';
 import { showModeSelect } from './ui/modeSelect.js';
 import { showHeroHall } from './ui/heroHall.js';
+import { applyUiArt } from './ui/dom.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -52,10 +53,12 @@ async function boot() {
     loadJSON('data/lobby.json'),
   ]);
   badge.render(report);
+  applyUiArt(assets);
 
   const charById = new Map(characters.characters.map((c) => [c.id, c]));
   const store = new SaveStore({ defaults: { starterJade: gachaCfg.starterJade, starterHeroes: gachaCfg.starterHeroes, starterCopper: progCfg.starter.copper } });
   const save = store.load();
+  document.documentElement.dataset.muted = String(!!save.settings.muted);
   // 存檔裡若有已移除的武將 id，略過不顯示（不刪資料）
   const ownedCards = () => store.data.roster.cards.filter((c) => charById.has(c.heroId));
 
@@ -328,6 +331,14 @@ async function boot() {
       }
       hud.show({
         combat,
+        settings: store.data.settings,
+        onPause: (on) => combat.setPaused(on),
+        onMute: (on) => {
+          // 目前尚無音效系統：先存偏好，日後音效模組讀 settings.muted
+          store.data.settings.muted = !!on;
+          document.documentElement.dataset.muted = String(!!on);
+          persist();
+        },
         onSpeed: (n) => {
           store.data.settings.speed = combat.setSpeed(n);
           persist();
@@ -363,6 +374,7 @@ async function boot() {
       screens.showDraft({
         level: combat.level - combat.pendingLevelUps + 1,
         options,
+        build: draft.getBuild(),
         onPick: (id) => {
           draft.apply(id, combat);
           combat.pendingLevelUps--;

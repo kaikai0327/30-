@@ -1,6 +1,15 @@
-# 三國・割草錄（v0.5.0 主城大廳＋養成分頁）
+# 三國・割草錄（v0.6.0 國風介面去工程化）
 
 三國題材「多將守線 × 割草肉鴿」。純 HTML + ES Modules，免建置、免安裝套件。
+
+v0.6.0 依 Gemini「國風按鈕美術設計與介面去工程化」指令包（樣式集中在 `styles/v06.css`）：
+- **統一按鈕元件**：`.btn--primary`（出征／開始挑戰／再戰）＝`btn_primary_jade` 翠玉底板＋白字金邊陰影；`.btn--action`（招募／單抽／十連／升星／升級／收取）＝`btn_action_gold` 琥珀金底板＋濃墨字；`.btn`／`.btn--ghost`（返回／取消）＝`btn_secondary_paper` 宣紙底板。底板用 `border-image` 九宮格拉伸，兩端雕花不變形。
+- **缺圖回退**：`applyUiArt()` 依 manifest `ui` 類別逐張在 `<html>` 掛 `ui-<key>` 開關與 `--ui-<key>` 絕對網址；缺哪張就由國風漸層＋切角＋金線接手，不會出現白底圓角方框。互動：hover 微亮放大、按下 scale(0.94)、停用去飽和。
+- **分頁／篩選／關卡卡片**：宣紙切角＋金線，選中翠玉；職能篩選與編隊武將卡角標改用 5 個職能圖示（`icon_role_*`）。
+- **戰鬥 HUD**：倍速／自動／暫停／靜音 改為獨立圖示徽章（開＝發光、關＝暗灰，下方小字 x2／自動／暫停／音效）；新增暫停（P／空白鍵）與靜音偏好（存檔 `settings.muted`，目前尚無音效模組，先存偏好）。武將頭像受擊紅光閃爍、回血綠字「+N」。
+- **手機橫放**：武將列改左側直排（`HUD_RESERVE_SIDE`，戰場往右讓 96px），徽章在右側，不遮中央交火區。
+- **三選一**：下方新增「已選兵法／錦囊」槽位列（目前層數，本次選項可升層者高亮）；手機橫放整塊壓進畫面（舊版溢出）。
+- 匯入腳本支援 `btn_*.png`（→ `assets/ui/`，寬 640）與 `icon_(speed_toggle|auto_cast|pause|audio|role_*)`（128×128）。素材 138/138。
 
 v0.5.0 依 Gemini「主城大廳、副本矩陣與養成系統分頁」指令包：
 - **主城大廳**（取代舊標題頁）：左上主公頭像／等級／總戰力（依目前編隊即時計算）／稱號欄；中央上陣武將＋陣營光圈；右側「開始挑戰」大卡（目前關卡＋最佳紀錄）與招募、歷練快捷卡；左側與底部導覽。已開放：武將、招募、圖鑑、掛機收益、編隊、升星；排行榜／好友／信件／幫會／坊市／家園為「即將開放」。導覽設定在 `data/lobby.json`。
@@ -59,6 +68,7 @@ manifest 約定（`_conventions`）：`facing:"left"` 表示原圖面向左（�
 | 戰場底圖 | `assets/bg/` | 16:9 固定構圖（`mode: fixed`，戰場有邊界、上方 26% 遠景不可走）；未標 fixed 則視為可拼接地面 |
 | 技能特效 | `assets/vfx/` | 透明底，主體置中，正方形 256~512 |
 | 錦囊卡面 | `assets/cards/` | 直式 5:7，無字 |
+| 介面按鈕／圖示 | `assets/ui/` | `btn_*` 橫式底板（寬 640，主體在中央約 75% 高）；`icon_*` 透明底 128×128 |
 
 ## 結構
 
@@ -66,6 +76,7 @@ manifest 約定（`_conventions`）：`facing:"left"` 表示原圖面向左（�
 index.html               入口
 styles/main.css          國風彩墨樣式
 styles/v05.css           v0.5 主城／副本海報／武將大廳（含手機直橫式）
+styles/v06.css           v0.6 國風按鈕元件、分頁、戰鬥徽章、橫放左側武將列、三選一槽位
 assets/manifest.json     資產登記＋fallback 設定（顏色、尺寸、錨點）
 data/                    純資料（可整表替換，不必改程式）
   characters.json        48 位武將（第 1 批 32＋第 2 批 16）、稀有度倍率、unlockPhase
@@ -105,7 +116,7 @@ src/main.js              組裝與狀態註冊
 tools/validate_assets.mjs 缺圖清單（Node）
 tools/import_gpt_assets.py GPT 原圖匯入（去背、轉 WebP、合併 manifest）
 tools/pack_release.py    打包（單檔 ≤ 30MB，超過自動分割 part1～3）
-tools/tests/             v3_acceptance（52 項）、v05_acceptance（59 項）、balance_sim
+tools/tests/             v3_acceptance（52 項）、v05_acceptance（59 項）、v06_acceptance（27 項）、balance_sim
 ```
 
 狀態機：`title（主城）→ modes（副本）→ battle ⇄ levelup_draft → result → title／modes／formation`；隊伍不足 3 人時改進 `formation`；`title ⇄ gacha`、`title ⇄ roster（武將大廳）`、`title ⇄ formation`。

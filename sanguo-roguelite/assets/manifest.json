@@ -1,5 +1,5 @@
 {
-  "version": "0.3.0",
+  "version": "0.6.0",
   "_comment": "路徑相對於本檔所在的 assets/ 資料夾。GPT 交圖時只要依 path 放檔（.webp 或 .png 皆可），不必改程式；缺檔自動以陣營色塊佔位。",
   "fallback": {
     "tryExtensions": [
@@ -1255,6 +1255,92 @@
       "faction": "neutral",
       "label": "九天雷符",
       "optional": true
+    }
+  },
+  "ui": {
+    "btn_action_gold": {
+      "faction": "neutral",
+      "label": "btn_action_gold",
+      "path": "ui/btn_action_gold.webp",
+      "w": 640,
+      "h": 233
+    },
+    "btn_primary_jade": {
+      "faction": "neutral",
+      "label": "btn_primary_jade",
+      "path": "ui/btn_primary_jade.webp",
+      "w": 640,
+      "h": 232
+    },
+    "btn_secondary_paper": {
+      "faction": "neutral",
+      "label": "btn_secondary_paper",
+      "path": "ui/btn_secondary_paper.webp",
+      "w": 640,
+      "h": 230
+    },
+    "icon_audio": {
+      "faction": "neutral",
+      "label": "icon_audio",
+      "path": "ui/icon_audio.webp",
+      "w": 128,
+      "h": 128
+    },
+    "icon_auto_cast": {
+      "faction": "neutral",
+      "label": "icon_auto_cast",
+      "path": "ui/icon_auto_cast.webp",
+      "w": 128,
+      "h": 128
+    },
+    "icon_pause": {
+      "faction": "neutral",
+      "label": "icon_pause",
+      "path": "ui/icon_pause.webp",
+      "w": 128,
+      "h": 128
+    },
+    "icon_role_guard": {
+      "faction": "neutral",
+      "label": "icon_role_guard",
+      "path": "ui/icon_role_guard.webp",
+      "w": 128,
+      "h": 128
+    },
+    "icon_role_medic": {
+      "faction": "neutral",
+      "label": "icon_role_medic",
+      "path": "ui/icon_role_medic.webp",
+      "w": 128,
+      "h": 128
+    },
+    "icon_role_strategist": {
+      "faction": "neutral",
+      "label": "icon_role_strategist",
+      "path": "ui/icon_role_strategist.webp",
+      "w": 128,
+      "h": 128
+    },
+    "icon_role_tactician": {
+      "faction": "neutral",
+      "label": "icon_role_tactician",
+      "path": "ui/icon_role_tactician.webp",
+      "w": 128,
+      "h": 128
+    },
+    "icon_role_vanguard": {
+      "faction": "neutral",
+      "label": "icon_role_vanguard",
+      "path": "ui/icon_role_vanguard.webp",
+      "w": 128,
+      "h": 128
+    },
+    "icon_speed_toggle": {
+      "faction": "neutral",
+      "label": "icon_speed_toggle",
+      "path": "ui/icon_speed_toggle.webp",
+      "w": 128,
+      "h": 128
     }
   }
 }

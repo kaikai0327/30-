@@ -44,7 +44,7 @@ export function showLobby(screens, { nav, getView, onAction, onStart, onCollectI
     modal?.remove();
     modal = el('div', 'lobby-modal');
     const box = el('div', 'panel lobby-modal__box');
-    const collect = button('收取', 'btn--primary', () => {
+    const collect = button('收取', 'btn--action', () => {
       const got = onCollectIdle();
       modal.remove();
       modal = null;

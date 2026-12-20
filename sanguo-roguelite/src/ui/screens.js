@@ -1,7 +1,7 @@
 // DOM 介面層：標題、編隊（選將＋選關）、招募、武將／升星、三選一、結算。
 // 只負責顯示與回呼，不持有遊戲狀態；需要重繪時由回呼回傳最新資料。
 
-import { rewardChip, artImg, POOL_CARDBACK } from './dom.js';
+import { rewardChip, artImg, POOL_CARDBACK, roleIcon } from './dom.js';
 
 const RARITY_ORDER = { UR: 0, SSR: 1, SR: 2, TBD: 3 };
 const ROLE_NAMES_FALLBACK = { vanguard: '猛將', strategist: '謀士', guard: '虎衛', tactician: '奇佐', medic: '醫官' };
@@ -68,7 +68,7 @@ export class Screens {
     return img;
   }
 
-  _heroCard(hero, card, { selected = false, badge = null, onClick } = {}) {
+  _heroCard(hero, card, { selected = false, badge = null, onClick, showRole = false } = {}) {
     const b = el('button', `hero-card${selected ? ' is-selected' : ''}${card?.locked ? ' is-locked' : ''}`);
     b.type = 'button';
     b.dataset.hero = hero.id;
@@ -78,6 +78,7 @@ export class Screens {
     if (card) b.append(el('span', 'hero-card__stars', stars(card.stars)));
     if (card?.locked) b.append(el('span', 'hero-card__lock', '鎖'));
     if (badge) b.append(el('span', 'hero-card__badge', badge));
+    if (showRole) b.append(roleIcon(this.assets, hero.role, 'hero-card__role'));
     if (onClick) b.addEventListener('click', onClick);
     return b;
   }
@@ -89,7 +90,7 @@ export class Screens {
       el('p', 'eyebrow', 'v0.3.0・左守右攻'),
       el('h1', 'title', '三國・割草錄'),
       el('p', 'subtitle', '多將守線・兵法錦囊三選一・陣營羈絆'),
-      row('title-menu', button('出征', 'btn--primary', onSortie), button('招募', '', onGacha), button('武將', '', onRoster)),
+      row('title-menu', button('出征', 'btn--primary', onSortie), button('招募', 'btn--action', onGacha), button('武將', '', onRoster)),
       el('p', 'hint', `玉璽 ${jade.toLocaleString()}・編隊 3～5 人出陣・武將固定站位自動攻擊`),
     );
     if (notice) panel.append(el('p', 'notice', notice));
@@ -229,6 +230,7 @@ export class Screens {
           return this._heroCard(h, c, {
             selected: inTeam,
             badge: `${roles[h.role]?.name || ROLE_NAMES_FALLBACK[h.role] || h.role}`,
+            showRole: true,
             onClick: () => toggle(c),
           });
         }),
@@ -267,7 +269,7 @@ export class Screens {
       el('h2', 'section-title', '選擇戰場'),
       stageList,
       msg,
-      row('actions', button('返回', 'btn--ghost', onBack), button('招募', '', onGacha), startBtn),
+      row('actions', button('返回', 'btn--ghost', onBack), button('招募', 'btn--action', onGacha), startBtn),
     );
     this._mount('screen--formation', panel);
     this._setKeys((e) => {
@@ -324,8 +326,8 @@ export class Screens {
       }
       const btns = row(
         'actions',
-        button('單抽', '', () => doPull(1)),
-        button('十連', 'btn--primary', () => doPull(10)),
+        button('單抽', 'btn--action', () => doPull(1)),
+        button('十連', 'btn--action', () => doPull(10)),
       );
       const result = el('div', 'gacha-result');
       if (last?.ok && last.results.length >= 10) {
@@ -453,8 +455,37 @@ export class Screens {
     });
   }
 
-  /** @param {{ level:number, options:Array, onPick:(id:string)=>void }} o */
-  showDraft({ level, options, onPick }) {
+  /** v0.6：已選兵法／錦囊槽位列（目前層數；本次選項可升層的會高亮）。 */
+  _draftSlots(build, options) {
+    const wrap = el('div', 'draft-slots');
+    const offered = new Set(options.map((o) => o.id));
+    for (const [type, label] of [['bingfa', '兵法'], ['jinnang', '錦囊']]) {
+      const items = build.filter((b) => b.card && b.card.type === type);
+      const line = el('div', `draft-slots__row draft-slots__row--${type}`);
+      line.append(el('span', 'draft-slots__label', `已選${label}`));
+      const list = el('div', 'draft-slots__list');
+      if (!items.length) list.append(el('span', 'draft-slots__empty', '尚未選取'));
+      for (const { card, stack } of items) {
+        const chip = el('span', `draft-slot${offered.has(card.id) ? ' is-offered' : ''}`);
+        chip.dataset.id = card.id;
+        chip.title = `${card.name}：${card.desc}`;
+        const thumb = el('span', 'draft-slot__thumb');
+        const img = el('img');
+        img.alt = '';
+        img.src = this.assets.url('cards', card.assetKey);
+        thumb.append(img);
+        const max = card.maxStacks >= 99 ? '' : `/${card.maxStacks}`;
+        chip.append(thumb, el('span', 'draft-slot__name', card.name), el('b', 'draft-slot__stack', `${stack}${max}`));
+        list.append(chip);
+      }
+      line.append(list);
+      wrap.append(line);
+    }
+    return wrap;
+  }
+
+  /** @param {{ level:number, options:Array, build?:Array<{card:object, stack:number}>, onPick:(id:string)=>void }} o */
+  showDraft({ level, options, build = [], onPick }) {
     const panel = el('div', 'panel panel--draft');
     const row = el('div', 'draft-row');
     options.forEach((c, i) => {
@@ -481,7 +512,7 @@ export class Screens {
       card.addEventListener('click', () => onPick(c.id));
       row.append(card);
     });
-    panel.append(el('p', 'eyebrow', `升至 Lv ${level}`), el('h2', 'section-title', '擇一兵法／錦囊'), row);
+    panel.append(el('p', 'eyebrow', `升至 Lv ${level}`), el('h2', 'section-title', '擇一兵法／錦囊'), row, this._draftSlots(build, options));
     this._mount('screen--draft', panel);
     this._setKeys((e) => {
       const n = Number(e.key);

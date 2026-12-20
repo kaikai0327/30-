@@ -241,8 +241,10 @@ const ok = (cond, name, extra = '') => { if (cond) { pass++; console.log('  PASS
     await mp.locator('.panel--formation .actions .btn--primary').click();
     await mp.waitForTimeout(2500);
     if (await mp.evaluate(() => window.__game.sm.currentName) === 'levelup_draft') await mp.click('.draft-card >> nth=0');
-    const v = await mp.evaluate(() => { const c = window.__game.combat; const s = document.querySelector('.bhud-bar').getBoundingClientRect(); return { visW: Math.round(c.view.visW), zoom: c.view.zoom.toFixed(2), heroes: c.heroes.length, barTop: Math.round(s.top), heroBottom: Math.round(c.view.oy + 900 * c.view.zoom) }; });
-    ok(v.heroes === 5 && v.heroBottom <= v.barTop + 4, `${name} 5 人出陣、戰場不被武將列遮住`, JSON.stringify(v));
+    const v = await mp.evaluate(() => { const c = window.__game.combat; const s = document.querySelector('.bhud-bar').getBoundingClientRect(); return { layout: c.view.hudLayout, visW: Math.round(c.view.visW), zoom: c.view.zoom.toFixed(2), heroes: c.heroes.length, barTop: Math.round(s.top), barRight: Math.round(s.right), fieldLeft: Math.round(c.view.ox), heroBottom: Math.round(c.view.oy + 900 * c.view.zoom) }; });
+    // v0.6：直式＝底部武將列（戰場底 ≤ 列頂）；橫放＝左側直排（戰場左緣 ≥ 列右緣）
+    const clear = v.layout === 'side' ? v.fieldLeft >= v.barRight - 4 : v.heroBottom <= v.barTop + 4;
+    ok(v.heroes === 5 && clear && (name === 'landscape') === (v.layout === 'side'), `${name} 5 人出陣、戰場不被武將列遮住`, JSON.stringify(v));
     await mp.screenshot({ path: S + `/v3-10-mobile-${name}.png` });
     await mp.close();
   }

@@ -2,7 +2,7 @@
 // 任何圖片缺檔、載入失敗、逾時或 key 未登記，都會自動產生「陣營色塊＋文字」的佔位 canvas，
 // 呼叫端永遠拿得到可畫的圖，Canvas 不會因缺圖崩潰。load() 回傳載入狀態報表。
 
-export const CATEGORIES = ['chars', 'bg', 'vfx', 'cards', 'icons'];
+export const CATEGORIES = ['chars', 'bg', 'vfx', 'cards', 'icons', 'ui'];
 
 const FONT = '"Noto Serif TC","Songti TC","PMingLiU","MingLiU",serif';
 const TAU = Math.PI * 2;
@@ -27,6 +27,7 @@ const DEFAULT_FALLBACK = {
     vfx: { w: 128, h: 128, shape: 'burst', anchor: [0.5, 0.5] },
     cards: { w: 240, h: 336, shape: 'card', anchor: [0.5, 0.5] },
     icons: { w: 128, h: 128, shape: 'burst', anchor: [0.5, 0.5] },
+    ui: { w: 128, h: 64, shape: 'card', anchor: [0.5, 0.5] },
   },
 };
 

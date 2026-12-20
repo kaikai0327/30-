@@ -18,6 +18,8 @@
   - 法術秘笈圖示    icon_<名稱>.png（1:1 透明底）              例：icon_skill_heal.png → assets/icons/
   - 招募卡背        cardback_<名稱>.png（5:7）                 例：cardback_dianjiang.png
   - 十連金光底紋    gacha_glow.png（16:9）
+  - 介面按鈕底板    btn_<名稱>.png（2:1 透明底）→ assets/ui/（裁掉透明邊，寬 640）
+  - 介面徽章圖示    icon_<speed_toggle|auto_cast|pause|audio|role_*>.png → assets/ui/（128x128）
   透明底 PNG 直接使用；若交來的是不透明底（宣紙／白底），自動用四邊洪水填充去背。
 
 每位武將輸出兩份：
@@ -62,6 +64,8 @@ ENEMY_KEYS = {"grunt", "runner", "brute", "elite", "boss"}
 ENEMY_HEIGHT = 256
 VFX_SIZE = 256
 ICON_SIZE = 256
+UI_BTN_WIDTH = 640
+UI_ICON_SIZE = 128
 CARD_SIZE = (360, 504)  # 5:7
 WALL_HEIGHT = 720
 
@@ -164,6 +168,12 @@ def classify(p: Path):
         return ("card", m.group(1))
     if name == "wall_palisade.png":
         return ("wall", "wall_palisade")
+    m = re.fullmatch(r"(btn_[a-z_]+)\.png", name)
+    if m:
+        return ("uibtn", m.group(1))
+    m = re.fullmatch(r"(icon_(?:speed_toggle|auto_cast|pause|audio|role_[a-z]+))\.png", name)
+    if m:
+        return ("uiicon", m.group(1))
     m = re.fullmatch(r"(icon_[a-z_]+)\.png", name)
     if m:
         return ("icon", m.group(1))
@@ -235,7 +245,7 @@ def main(argv):
             entry.update({"path": f"bg/{key}.webp", "mode": "fixed", "w": img.width, "h": img.height, "faction": key.split("_")[1]})
             manifest["bg"][key] = entry
             print(f"  底圖 {key}")
-        elif c[0] in ("enemy", "vfx", "card", "wall", "icon", "glow"):
+        elif c[0] in ("enemy", "vfx", "card", "wall", "icon", "glow", "uibtn", "uiicon"):
             kind, key = c
             if key in seen:
                 continue
@@ -255,6 +265,15 @@ def main(argv):
                 img = fit_square(trim(to_alpha(src), pad=2), ICON_SIZE)
                 save_webp(img, ASSETS / "icons" / f"{key}.webp", 88, dry)
                 manifest.setdefault("icons", {}).setdefault(key, {"faction": "neutral", "label": key, "optional": True})["path"] = f"icons/{key}.webp"
+            elif kind in ("uibtn", "uiicon"):
+                if kind == "uibtn":
+                    img = trim(to_alpha(src), pad=0)
+                    img = resize_rgba(img, (UI_BTN_WIDTH, round(img.height * UI_BTN_WIDTH / img.width)))
+                else:
+                    img = fit_square(trim(to_alpha(src), pad=1), UI_ICON_SIZE)
+                save_webp(img, ASSETS / "ui" / f"{key}.webp", 90, dry)
+                e = manifest.setdefault("ui", {}).setdefault(key, {"faction": "neutral", "label": key})
+                e.update({"path": f"ui/{key}.webp", "w": img.width, "h": img.height})
             elif kind == "glow":
                 img = cover_crop(src.convert("RGB"), (1672, 941))
                 save_webp(img, ASSETS / "bg" / f"{key}.webp", 82, dry)

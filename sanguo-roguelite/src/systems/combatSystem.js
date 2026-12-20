@@ -23,6 +23,9 @@ export const CAPS = Object.freeze({ enemies: 450, projectiles: 360, texts: 140, 
 export const HUD_RESERVE = Object.freeze({ top: 46, bottom: 112 });
 /** 矮螢幕（手機橫放）使用精簡 HUD，留更多高度給戰場；需與 main.css 的 max-height 媒體查詢一致。 */
 export const HUD_RESERVE_COMPACT = Object.freeze({ top: 30, bottom: 76, maxHeight: 520 });
+// v0.6：手機橫放（矮且寬）時武將列改到左側直排，戰場往右讓出 left 寬度；對應 v06.css 的 .bhud--side
+export const HUD_RESERVE_SIDE = Object.freeze({ top: 30, bottom: 6, left: 96 });
+export const hudLayoutFor = (w, h) => (h <= HUD_RESERVE_COMPACT.maxHeight && w > h ? 'side' : 'bottom');
 
 const xpForLevel = (lv) => Math.round(6 + lv * 5 + Math.pow(lv, 1.6));
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -89,7 +92,7 @@ export class CombatSystem {
     this.data = data;
     const wd = data.battle.world;
     this.world = { w: wd.w, h: wd.h, laneTop: wd.h * wd.laneTop, laneBottom: wd.h * wd.laneBottom };
-    this.view = { w: 800, h: 600, zoom: 1, ox: 0, oy: 0, visW: wd.w };
+    this.view = { w: 800, h: 600, zoom: 1, ox: 0, oy: 0, visW: wd.w, hudLayout: 'bottom' };
 
     this.enemies = new Pool(() => ({}), resetEnemy, { initial: 150, max: CAPS.enemies });
     this.projectiles = new Pool(() => ({}), resetProjectile, { initial: 80, max: CAPS.projectiles });
@@ -124,6 +127,7 @@ export class CombatSystem {
     this.banner = null;
     this.speed = 1;
     this.autoCast = true;
+    this.paused = false;
   }
 
   // ---- 版面 ---------------------------------------------------------------
@@ -135,13 +139,16 @@ export class CombatSystem {
     v.h = h;
     const W = this.world.w;
     const H = this.world.h;
-    const rs = h <= HUD_RESERVE_COMPACT.maxHeight ? HUD_RESERVE_COMPACT : HUD_RESERVE;
+    v.hudLayout = hudLayoutFor(w, h);
+    const rs = v.hudLayout === 'side' ? HUD_RESERVE_SIDE : h <= HUD_RESERVE_COMPACT.maxHeight ? HUD_RESERVE_COMPACT : HUD_RESERVE;
     const top = rs.top;
+    const left = rs.left || 0;
+    const availW = Math.max(200, w - left);
     const availH = Math.max(120, h - top - rs.bottom);
-    const aspect = w / availH;
+    const aspect = availW / availH;
     v.visW = clamp(H * aspect, 900, W);
-    v.zoom = Math.min(w / v.visW, availH / H);
-    v.ox = v.visW >= W ? (w - W * v.zoom) / 2 : 0;
+    v.zoom = Math.min(availW / v.visW, availH / H);
+    v.ox = left + (v.visW >= W ? (availW - W * v.zoom) / 2 : 0);
     v.oy = top + (availH - H * v.zoom) / 2;
   }
 
@@ -158,6 +165,7 @@ export class CombatSystem {
    */
   startRun({ team, leaderUid, stage }) {
     const { battle, roles, rarityScale, bonds } = this.data;
+    this.paused = false;
     this.enemies.releaseAll();
     this.projectiles.releaseAll();
     this.texts.releaseAll();
@@ -259,6 +267,12 @@ export class CombatSystem {
     return this.autoCast;
   }
 
+  /** v0.6：暫停（戰鬥時間、生成、技能冷卻全部停住；HUD 仍可操作）。 */
+  setPaused(on) {
+    this.paused = !!on;
+    return this.paused;
+  }
+
   // ---- 局內兵法錦囊（DraftSystem.apply 的目標介面） ------------------------
 
   get stats() {
@@ -289,7 +303,7 @@ export class CombatSystem {
   // ---- 更新 ---------------------------------------------------------------
 
   update(dt) {
-    if (!this.stage || this.outcome) return;
+    if (!this.stage || this.outcome || this.paused) return;
     for (let i = 0; i < this.speed && !this.outcome; i++) this._step(dt);
     this._updateShake(dt);
   }

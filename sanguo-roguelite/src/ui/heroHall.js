@@ -3,7 +3,7 @@
 // 詳情：左大立繪（左右切換、戰力、重置、底部上陣列）｜中屬性＋三技能槽＋升級｜右垂直子分頁
 //       （武將、升星已接通；裝備、命格、絕技、聖獸、錦衣為預留）。
 
-import { el, row, button, stars, fmtNum, ROLE_ICON, toast, artImg } from './dom.js';
+import { el, row, button, stars, fmtNum, ROLE_ICON, toast, artImg, roleIcon } from './dom.js';
 
 const RARITY_ORDER = { UR: 0, SSR: 1, SR: 2, TBD: 3 };
 const SKILL_DESC = {
@@ -67,7 +67,7 @@ export function showHeroHall(screens, o) {
     img.loading = 'lazy';
     img.src = assets.url('chars', h.portraitKey || h.assetKey);
     t.append(img, el('span', `rarity rarity--${h.rarity}`, h.rarity === 'TBD' ? '待定' : h.rarity));
-    t.append(el('span', 'hall-card__role', ROLE_ICON[h.role] || '?'));
+    t.append(roleIcon(assets, h.role, 'hall-card__role'));
     const foot = el('span', 'hall-card__foot');
     foot.append(el('b', null, h.name));
     if (c) foot.append(el('span', null, `Lv ${c.level ?? 1}`));
@@ -142,7 +142,7 @@ export function showHeroHall(screens, o) {
         const box = el('div', 'hall-quick');
         const t = heroTile(c, h, v);
         t.addEventListener('click', () => openDetail(c.uid, 'star'));
-        const go = button(`升星 ${chk.from}★→${chk.to}★`, 'btn--primary btn--mini', () => {
+        const go = button(`升星 ${chk.from}★→${chk.to}★`, 'btn--action btn--mini', () => {
           const r = o.onStarUp(c.uid);
           toast(root, r.ok ? `升星成功：${r.message}` : r.message);
           render();
@@ -158,7 +158,7 @@ export function showHeroHall(screens, o) {
       const b = el('button', `hall-filter${st.role === r ? ' is-active' : ''}`);
       b.type = 'button';
       b.dataset.role = r;
-      b.append(el('i', null, r === 'all' ? '全' : ROLE_ICON[r]), el('span', null, roleName(r)));
+      b.append(r === 'all' ? el('i', null, '全') : roleIcon(assets, r, 'hall-filter__ic'), el('span', null, roleName(r)));
       b.addEventListener('click', () => {
         st.role = r;
         render();
@@ -287,13 +287,13 @@ export function showHeroHall(screens, o) {
       if (info.atCap) lvRow.append(el('span', 'muted', '已達上限（升星可提高上限）'));
       else {
         lvRow.append(el('span', 'hd-level__cost', `升級需 銅幣 ${fmtNum(info.cost)}`));
-        const up = button('升級', 'btn--primary', () => {
+        const up = button('升級', 'btn--action', () => {
           st.flash = o.onLevelUp(card.uid, 1);
           render();
         });
         up.dataset.act = 'levelup';
         up.disabled = v.copper < info.cost;
-        const up5 = button('升 5 級', '', () => {
+        const up5 = button('升 5 級', 'btn--action', () => {
           st.flash = o.onLevelUp(card.uid, 5);
           render();
         });
@@ -307,7 +307,7 @@ export function showHeroHall(screens, o) {
       }
     } else if (st.sub === 'star') {
       const chk = o.starCheck(card.uid);
-      const up = button(chk.to ? `升星 ${chk.from}★→${chk.to}★` : '已滿星', 'btn--primary', () => {
+      const up = button(chk.to ? `升星 ${chk.from}★→${chk.to}★` : '已滿星', 'btn--action', () => {
         st.flash = o.onStarUp(card.uid);
         render();
       });

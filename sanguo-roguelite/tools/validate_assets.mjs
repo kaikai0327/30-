@@ -23,7 +23,7 @@ const found = (path) => {
 const result = {};
 let total = 0;
 let missing = 0;
-for (const cat of ['chars', 'bg', 'vfx', 'cards', 'icons']) {
+for (const cat of ['chars', 'bg', 'vfx', 'cards', 'icons', 'ui']) {
   const rows = [];
   for (const [key, entry] of Object.entries(manifest[cat] || {})) {
     if (key.startsWith('_')) continue;
