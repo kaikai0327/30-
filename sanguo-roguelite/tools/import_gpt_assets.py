@@ -6,6 +6,8 @@
 
 辨識規則（掃描所有子資料夾的 .png）：
   - 武將（新命名）  char_<陣營>_<拼音>_idle.png   例：char_shu_machao_idle.png
+                    同資料夾若有 char_<陣營>_<拼音>_portrait.png（第 2 批起的分圖交付），
+                    立繪改用它；_idle 已是透明底就直接裁邊，不再去背。
   - 武將（中文命名）<陣營中文>_<武將名>.png        例：蜀漢_關羽.png（需在 CN_NAMES 有對照）
   - 戰場底圖        bg_<陣營>_<名稱>.png           例：bg_shu_cuiye.png
   - 其他對照        EXTRA_FILES 中列出的檔名（概念圖、技能圖示）
@@ -43,6 +45,7 @@ CN_NAMES = {
     "小喬": "xiaoqiao", "程普": "chengpu", "陸遜": "luxun", "甘寧": "ganning",
     "呂布": "lvbu", "張角": "zhangjiao", "袁紹": "yuanshao", "左慈": "zuoci", "于吉": "yuji", "文醜": "wenchou",
     "顏良": "yanliang", "張任": "zhangren", "貂蟬": "diaochan", "華佗": "huatuo", "董卓": "dongzhuo",
+    "黃月英": "huangyueying", "甄姬": "zhenji", "黃蓋": "huanggai", "大喬": "daqiao", "高順": "gaoshun",
 }
 PINYIN_TO_CN = {v: k for k, v in CN_NAMES.items()}
 # 其他非標準檔名 → (manifest 類別, key, 輸出相對路徑, 最大寬, 標籤)
@@ -160,6 +163,8 @@ def classify(p: Path):
     m = re.fullmatch(r"char_(shu|wei|wu|qun)_([a-z]+)_idle\.png", name)
     if m:
         return ("char", m.group(1), m.group(2))
+    if re.fullmatch(r"char_(shu|wei|wu|qun)_([a-z]+)_portrait\.png", name):
+        return ("portrait_src",)  # 由對應的 _idle 一併處理
     m = re.fullmatch(r"(bg_[a-z]+_[a-z]+)\.png", name)
     if m:
         return ("bg", m.group(1))
@@ -185,6 +190,8 @@ def main(argv):
         if not c:
             skipped.append(str(p))
             continue
+        if c[0] == "portrait_src":
+            continue
         if c[0] == "char":
             _, f, py = c
             key = f"char_{f}_{py}"
@@ -194,9 +201,11 @@ def main(argv):
             seen[key] = p
             src = Image.open(p)
             label = PINYIN_TO_CN.get(py, py)
-            portrait = src.convert("RGB").resize(PORTRAIT_SIZE, Image.LANCZOS)
+            psrc = p.with_name(f"{key}_portrait.png")
+            pimg = Image.open(psrc) if psrc.exists() else src
+            portrait = cover_crop(pimg.convert("RGB"), PORTRAIT_SIZE)
             save_webp(portrait, ASSETS / "chars" / "portrait" / f"{key}.webp", 82, dry)
-            sprite = trim(cutout(src))
+            sprite = trim(to_alpha(src))
             sw = round(sprite.width * SPRITE_HEIGHT / sprite.height)
             sprite = resize_rgba(sprite, (sw, SPRITE_HEIGHT))
             save_webp(sprite, ASSETS / "chars" / f / f"{key}.webp", 85, dry)

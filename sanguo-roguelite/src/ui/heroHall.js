@@ -123,7 +123,8 @@ export function showHeroHall(screens, o) {
         .sort((a, b) => (a.placeholder ? 1 : 0) - (b.placeholder ? 1 : 0) || (RARITY_ORDER[a.rarity] ?? 9) - (RARITY_ORDER[b.rarity] ?? 9) || a.id.localeCompare(b.id));
       const released = [...characters.values()].filter((h) => !h.placeholder);
       const have = released.filter((h) => owned.has(h.id)).length;
-      main.append(el('p', 'hall-codex-sum', `已收集 ${have}／${released.length}（另有第 2 批 ${characters.size - released.length} 位待開放）`));
+      const pending = characters.size - released.length;
+      main.append(el('p', 'hall-codex-sum', `已收集 ${have}／${released.length}${pending ? `（另有第 2 批 ${pending} 位待開放）` : ''}`));
       for (const h of all) {
         const c = owned.get(h.id);
         const t = heroTile(c || null, h, v, { dim: !c, label: h.placeholder ? '第 2 批' : c ? null : '未獲得' });

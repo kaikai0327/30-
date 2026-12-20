@@ -1,7 +1,8 @@
 {
   "version": "0.3.0",
   "_comment": "機率與保底依 Gemini v0.3；cost、rotation 起始日、featured 名單、返還比例為暫定。小保底：每 N 抽內必出 SSR 以上；大保底：第 N 抽必出 UR；活動池 UR 有 featuredShare 機率為當期 UP，歪了則下一隻 UR 必為 UP。 starterHeroes：新存檔贈送的 SR 武將（確保第一次就能湊滿 3～5 人出陣）。",
-  "currentPhase": 1,
+  "currentPhase": 2,
+  "_phaseNote": "currentPhase：卡池開放到第幾批（unlockPhase ≤ 此值才進池）。v0.5.1 第 2 批 16 位圖已交付，改為 2 開放全部 48 位；改回 1 即只開第 1 批。",
   "rates": {
     "UR": 0.03,
     "SSR": 0.17,

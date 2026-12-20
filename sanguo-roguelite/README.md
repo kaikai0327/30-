@@ -11,7 +11,7 @@ v0.5.0 依 Gemini「主城大廳、副本矩陣與養成系統分頁」指令包
 
 v0.3.0 依 Gemini 指令包重構：
 - **左守右攻**：3～5 名武將（含 1 名主帥）固定站在左側 20～35%，面向右方自動攻擊；最左側防線有總血量，敵潮從右側推進。防線歸零即敗北，撐過時限或擊破敵軍主將即勝利。
-- **48 位武將**：四陣營各 12 位；已交付 32 位（`unlockPhase: 1`），第 2 批 16 位為預留欄位（`placeholder: true`，不進卡池、缺圖走 fallback）。
+- **48 位武將**：四陣營各 12 位，圖全部到齊（素材 126/126）。第 1 批 32 位（`unlockPhase: 1`）＋第 2 批 16 位（`unlockPhase: 2`，v0.5.1 依 Gemini 最終補圖指令定名）；卡池開放批次由 `gacha_pools.json` 的 `currentPhase` 控制（目前 2＝全開）。
 - **羈絆**：同陣營 2／3／4 人累進生效（`data/bonds.json`），3 人啟動陣營光環。
 - **招募**：常駐池＋7 天輪替活動池，UR 3%／SSR 17%／SR 80%，小保底（每 10 抽）、大保底（第 80 抽）、活動池歪了下次必 UP、輪替返還紀錄（`data/gacha_pools.json`）。
 - **升星**：1★～5★ 材料表（`data/star_rules.json`），5★ 解鎖覺醒外觀旗標；鎖定或上陣中的卡不可當材料，缺料時明確列出原因。
@@ -68,7 +68,7 @@ styles/main.css          國風彩墨樣式
 styles/v05.css           v0.5 主城／副本海報／武將大廳（含手機直橫式）
 assets/manifest.json     資產登記＋fallback 設定（顏色、尺寸、錨點）
 data/                    純資料（可整表替換，不必改程式）
-  characters.json        48 位武將（32 位已交付＋16 位預留）、稀有度倍率、unlockPhase
+  characters.json        48 位武將（第 1 批 32＋第 2 批 16）、稀有度倍率、unlockPhase
   roles.json             五職能數值與由左向右的自動技能
   factions.json          陣營
   bonds.json             陣營羈絆（2/3/4 同）與光環

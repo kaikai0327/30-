@@ -151,7 +151,7 @@ const ok = (cond, name, info = '') => { cond ? pass++ : fail++; console.log(`  $
   ok(filt.n > 0 && filt.allV, '底部職能篩選（猛將）只顯示猛將', JSON.stringify(filt));
   await page.click('[data-tab="codex"]');
   const codex = await g(() => ({ n: document.querySelectorAll('.hall-card').length, dim: document.querySelectorAll('.hall-card.is-dim').length, sum: document.querySelector('.hall-codex-sum').innerText }));
-  ok(codex.n === 48 && codex.dim > 0 && /第 2 批/.test(codex.sum), '圖鑑：48 位全列，未擁有變暗、第 2 批標示', JSON.stringify(codex));
+  ok(codex.n === 48 && codex.dim > 0 && /已收集 \d+／48$/.test(codex.sum), '圖鑑：48 位全列，未擁有變暗、收集數以 48 計', JSON.stringify(codex));
   await page.click('[data-tab="presets"]');
   ok(/即將開放/.test(await page.locator('.toast').innerText()), '隊伍預設：即將開放');
   await page.click('[data-tab="heroes"]');

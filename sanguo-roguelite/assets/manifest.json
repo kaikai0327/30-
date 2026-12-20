@@ -704,294 +704,6 @@
         0.5
       ]
     },
-    "char_shu_p2_01": {
-      "path": "chars/shu/char_shu_p2_01.webp",
-      "faction": "shu",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.96
-      ]
-    },
-    "char_shu_p2_01_portrait": {
-      "path": "chars/portrait/char_shu_p2_01.webp",
-      "faction": "shu",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.5
-      ]
-    },
-    "char_shu_p2_02": {
-      "path": "chars/shu/char_shu_p2_02.webp",
-      "faction": "shu",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.96
-      ]
-    },
-    "char_shu_p2_02_portrait": {
-      "path": "chars/portrait/char_shu_p2_02.webp",
-      "faction": "shu",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.5
-      ]
-    },
-    "char_shu_p2_03": {
-      "path": "chars/shu/char_shu_p2_03.webp",
-      "faction": "shu",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.96
-      ]
-    },
-    "char_shu_p2_03_portrait": {
-      "path": "chars/portrait/char_shu_p2_03.webp",
-      "faction": "shu",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.5
-      ]
-    },
-    "char_shu_p2_04": {
-      "path": "chars/shu/char_shu_p2_04.webp",
-      "faction": "shu",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.96
-      ]
-    },
-    "char_shu_p2_04_portrait": {
-      "path": "chars/portrait/char_shu_p2_04.webp",
-      "faction": "shu",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.5
-      ]
-    },
-    "char_wei_p2_01": {
-      "path": "chars/wei/char_wei_p2_01.webp",
-      "faction": "wei",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.96
-      ]
-    },
-    "char_wei_p2_01_portrait": {
-      "path": "chars/portrait/char_wei_p2_01.webp",
-      "faction": "wei",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.5
-      ]
-    },
-    "char_wei_p2_02": {
-      "path": "chars/wei/char_wei_p2_02.webp",
-      "faction": "wei",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.96
-      ]
-    },
-    "char_wei_p2_02_portrait": {
-      "path": "chars/portrait/char_wei_p2_02.webp",
-      "faction": "wei",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.5
-      ]
-    },
-    "char_wei_p2_03": {
-      "path": "chars/wei/char_wei_p2_03.webp",
-      "faction": "wei",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.96
-      ]
-    },
-    "char_wei_p2_03_portrait": {
-      "path": "chars/portrait/char_wei_p2_03.webp",
-      "faction": "wei",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.5
-      ]
-    },
-    "char_wei_p2_04": {
-      "path": "chars/wei/char_wei_p2_04.webp",
-      "faction": "wei",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.96
-      ]
-    },
-    "char_wei_p2_04_portrait": {
-      "path": "chars/portrait/char_wei_p2_04.webp",
-      "faction": "wei",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.5
-      ]
-    },
-    "char_wu_p2_01": {
-      "path": "chars/wu/char_wu_p2_01.webp",
-      "faction": "wu",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.96
-      ]
-    },
-    "char_wu_p2_01_portrait": {
-      "path": "chars/portrait/char_wu_p2_01.webp",
-      "faction": "wu",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.5
-      ]
-    },
-    "char_wu_p2_02": {
-      "path": "chars/wu/char_wu_p2_02.webp",
-      "faction": "wu",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.96
-      ]
-    },
-    "char_wu_p2_02_portrait": {
-      "path": "chars/portrait/char_wu_p2_02.webp",
-      "faction": "wu",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.5
-      ]
-    },
-    "char_wu_p2_03": {
-      "path": "chars/wu/char_wu_p2_03.webp",
-      "faction": "wu",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.96
-      ]
-    },
-    "char_wu_p2_03_portrait": {
-      "path": "chars/portrait/char_wu_p2_03.webp",
-      "faction": "wu",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.5
-      ]
-    },
-    "char_wu_p2_04": {
-      "path": "chars/wu/char_wu_p2_04.webp",
-      "faction": "wu",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.96
-      ]
-    },
-    "char_wu_p2_04_portrait": {
-      "path": "chars/portrait/char_wu_p2_04.webp",
-      "faction": "wu",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.5
-      ]
-    },
-    "char_qun_p2_01": {
-      "path": "chars/qun/char_qun_p2_01.webp",
-      "faction": "qun",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.96
-      ]
-    },
-    "char_qun_p2_01_portrait": {
-      "path": "chars/portrait/char_qun_p2_01.webp",
-      "faction": "qun",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.5
-      ]
-    },
-    "char_qun_p2_02": {
-      "path": "chars/qun/char_qun_p2_02.webp",
-      "faction": "qun",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.96
-      ]
-    },
-    "char_qun_p2_02_portrait": {
-      "path": "chars/portrait/char_qun_p2_02.webp",
-      "faction": "qun",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.5
-      ]
-    },
-    "char_qun_p2_03": {
-      "path": "chars/qun/char_qun_p2_03.webp",
-      "faction": "qun",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.96
-      ]
-    },
-    "char_qun_p2_03_portrait": {
-      "path": "chars/portrait/char_qun_p2_03.webp",
-      "faction": "qun",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.5
-      ]
-    },
-    "char_qun_p2_04": {
-      "path": "chars/qun/char_qun_p2_04.webp",
-      "faction": "qun",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.96
-      ]
-    },
-    "char_qun_p2_04_portrait": {
-      "path": "chars/portrait/char_qun_p2_04.webp",
-      "faction": "qun",
-      "label": "待定",
-      "anchor": [
-        0.5,
-        0.5
-      ]
-    },
     "enemy_boss": {
       "path": "chars/enemy/enemy_boss.webp",
       "faction": "enemy",
@@ -1000,6 +712,294 @@
       "anchor": [
         0.5,
         0.97
+      ]
+    },
+    "char_qun_diaochan": {
+      "path": "chars/qun/char_qun_diaochan.webp",
+      "faction": "qun",
+      "label": "貂蟬",
+      "anchor": [
+        0.5,
+        0.96
+      ]
+    },
+    "char_qun_diaochan_portrait": {
+      "path": "chars/portrait/char_qun_diaochan.webp",
+      "faction": "qun",
+      "label": "貂蟬",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "char_qun_dongzhuo": {
+      "path": "chars/qun/char_qun_dongzhuo.webp",
+      "faction": "qun",
+      "label": "董卓",
+      "anchor": [
+        0.5,
+        0.96
+      ]
+    },
+    "char_qun_dongzhuo_portrait": {
+      "path": "chars/portrait/char_qun_dongzhuo.webp",
+      "faction": "qun",
+      "label": "董卓",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "char_qun_gaoshun": {
+      "path": "chars/qun/char_qun_gaoshun.webp",
+      "faction": "qun",
+      "label": "高順",
+      "anchor": [
+        0.5,
+        0.96
+      ]
+    },
+    "char_qun_gaoshun_portrait": {
+      "path": "chars/portrait/char_qun_gaoshun.webp",
+      "faction": "qun",
+      "label": "高順",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "char_qun_huatuo": {
+      "path": "chars/qun/char_qun_huatuo.webp",
+      "faction": "qun",
+      "label": "華佗",
+      "anchor": [
+        0.5,
+        0.96
+      ]
+    },
+    "char_qun_huatuo_portrait": {
+      "path": "chars/portrait/char_qun_huatuo.webp",
+      "faction": "qun",
+      "label": "華佗",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "char_shu_huangyueying": {
+      "path": "chars/shu/char_shu_huangyueying.webp",
+      "faction": "shu",
+      "label": "黃月英",
+      "anchor": [
+        0.5,
+        0.96
+      ]
+    },
+    "char_shu_huangyueying_portrait": {
+      "path": "chars/portrait/char_shu_huangyueying.webp",
+      "faction": "shu",
+      "label": "黃月英",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "char_shu_huangzhong": {
+      "path": "chars/shu/char_shu_huangzhong.webp",
+      "faction": "shu",
+      "label": "黃忠",
+      "anchor": [
+        0.5,
+        0.96
+      ]
+    },
+    "char_shu_huangzhong_portrait": {
+      "path": "chars/portrait/char_shu_huangzhong.webp",
+      "faction": "shu",
+      "label": "黃忠",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "char_shu_zhangfei": {
+      "path": "chars/shu/char_shu_zhangfei.webp",
+      "faction": "shu",
+      "label": "張飛",
+      "anchor": [
+        0.5,
+        0.96
+      ]
+    },
+    "char_shu_zhangfei_portrait": {
+      "path": "chars/portrait/char_shu_zhangfei.webp",
+      "faction": "shu",
+      "label": "張飛",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "char_shu_zhugeliang": {
+      "path": "chars/shu/char_shu_zhugeliang.webp",
+      "faction": "shu",
+      "label": "諸葛亮",
+      "anchor": [
+        0.5,
+        0.96
+      ]
+    },
+    "char_shu_zhugeliang_portrait": {
+      "path": "chars/portrait/char_shu_zhugeliang.webp",
+      "faction": "shu",
+      "label": "諸葛亮",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "char_wei_dianwei": {
+      "path": "chars/wei/char_wei_dianwei.webp",
+      "faction": "wei",
+      "label": "典韋",
+      "anchor": [
+        0.5,
+        0.96
+      ]
+    },
+    "char_wei_dianwei_portrait": {
+      "path": "chars/portrait/char_wei_dianwei.webp",
+      "faction": "wei",
+      "label": "典韋",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "char_wei_guojia": {
+      "path": "chars/wei/char_wei_guojia.webp",
+      "faction": "wei",
+      "label": "郭嘉",
+      "anchor": [
+        0.5,
+        0.96
+      ]
+    },
+    "char_wei_guojia_portrait": {
+      "path": "chars/portrait/char_wei_guojia.webp",
+      "faction": "wei",
+      "label": "郭嘉",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "char_wei_xiahoudun": {
+      "path": "chars/wei/char_wei_xiahoudun.webp",
+      "faction": "wei",
+      "label": "夏侯惇",
+      "anchor": [
+        0.5,
+        0.96
+      ]
+    },
+    "char_wei_xiahoudun_portrait": {
+      "path": "chars/portrait/char_wei_xiahoudun.webp",
+      "faction": "wei",
+      "label": "夏侯惇",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "char_wei_zhenji": {
+      "path": "chars/wei/char_wei_zhenji.webp",
+      "faction": "wei",
+      "label": "甄姬",
+      "anchor": [
+        0.5,
+        0.96
+      ]
+    },
+    "char_wei_zhenji_portrait": {
+      "path": "chars/portrait/char_wei_zhenji.webp",
+      "faction": "wei",
+      "label": "甄姬",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "char_wu_daqiao": {
+      "path": "chars/wu/char_wu_daqiao.webp",
+      "faction": "wu",
+      "label": "大喬",
+      "anchor": [
+        0.5,
+        0.96
+      ]
+    },
+    "char_wu_daqiao_portrait": {
+      "path": "chars/portrait/char_wu_daqiao.webp",
+      "faction": "wu",
+      "label": "大喬",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "char_wu_ganning": {
+      "path": "chars/wu/char_wu_ganning.webp",
+      "faction": "wu",
+      "label": "甘寧",
+      "anchor": [
+        0.5,
+        0.96
+      ]
+    },
+    "char_wu_ganning_portrait": {
+      "path": "chars/portrait/char_wu_ganning.webp",
+      "faction": "wu",
+      "label": "甘寧",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "char_wu_huanggai": {
+      "path": "chars/wu/char_wu_huanggai.webp",
+      "faction": "wu",
+      "label": "黃蓋",
+      "anchor": [
+        0.5,
+        0.96
+      ]
+    },
+    "char_wu_huanggai_portrait": {
+      "path": "chars/portrait/char_wu_huanggai.webp",
+      "faction": "wu",
+      "label": "黃蓋",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "char_wu_luxun": {
+      "path": "chars/wu/char_wu_luxun.webp",
+      "faction": "wu",
+      "label": "陸遜",
+      "anchor": [
+        0.5,
+        0.96
+      ]
+    },
+    "char_wu_luxun_portrait": {
+      "path": "chars/portrait/char_wu_luxun.webp",
+      "faction": "wu",
+      "label": "陸遜",
+      "anchor": [
+        0.5,
+        0.5
       ]
     }
   },

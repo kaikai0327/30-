@@ -24,10 +24,10 @@ const ok = (cond, name, extra = '') => { if (cond) { pass++; console.log('  PASS
 
   console.log('== 資料：48 武將／預留欄位 ==');
   const roster = await g(() => { const c = [...window.__game.charById.values()]; return { n: c.length, ph: c.filter(x => x.placeholder).length, per: ['shu','wei','wu','qun'].map(f => c.filter(x => x.faction === f).length), eligible: window.__game.gacha.eligible.length }; });
-  ok(roster.n === 48 && roster.ph === 16 && roster.per.every(n => n === 12), '48 位（每陣營 12、預留 16）', JSON.stringify(roster));
-  ok(roster.eligible === 32, '卡池排除預留欄位', String(roster.eligible));
-  const phAsset = await g(() => { const a = window.__game.assets; const r = a.get('chars', 'char_shu_p2_01'); return { ok: r.ok, fb: !!r.image }; });
-  ok(!phAsset.ok && phAsset.fb, '預留武將缺圖走 fallback 不報錯');
+  ok(roster.n === 48 && roster.ph === 0 && roster.per.every(n => n === 12), '48 位（每陣營 12；v0.5.1 第 2 批已定名，預留 0）', JSON.stringify(roster));
+  ok(roster.eligible === 48, '卡池收入已開放批次（currentPhase 2 → 48 位）', String(roster.eligible));
+  const phAsset = await g(() => { const a = window.__game.assets; const r = a.get('chars', 'char_test_not_registered'); return { ok: r.ok, fb: !!r.image }; });
+  ok(!phAsset.ok && phAsset.fb, '未登記／缺圖的武將走 fallback 不報錯');
 
   console.log('== 測試 1：多人左守右攻戰鬥 ==');
   await page.click('[data-nav="formation"]');
