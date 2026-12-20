@@ -3,7 +3,7 @@
 // 詳情：左大立繪（左右切換、戰力、重置、底部上陣列）｜中屬性＋三技能槽＋升級｜右垂直子分頁
 //       （武將、升星已接通；裝備、命格、絕技、聖獸、錦衣為預留）。
 
-import { el, row, button, stars, fmtNum, ROLE_ICON, toast, artImg, roleIcon } from './dom.js';
+import { el, row, button, stars, fmtNum, ROLE_ICON, toast, artImg, roleIcon, starRow } from './dom.js';
 
 const RARITY_ORDER = { UR: 0, SSR: 1, SR: 2, TBD: 3 };
 const SKILL_DESC = {
@@ -57,7 +57,7 @@ export function showHeroHall(screens, o) {
   const filtered = (v) => sortCards(v.cards).filter(({ h }) => st.role === 'all' || h.role === st.role);
 
   const heroTile = (c, h, v, extra = {}) => {
-    const t = el('button', `hall-card${c?.locked ? ' is-locked' : ''}${extra.dim ? ' is-dim' : ''}`);
+    const t = el('button', `hall-card tc${c?.locked ? ' is-locked' : ''}${extra.dim ? ' is-dim' : ''}`);
     t.type = 'button';
     t.style.setProperty('--fc', assets.factionColor(h.faction).fill);
     t.dataset.hero = h.id;
@@ -66,16 +66,18 @@ export function showHeroHall(screens, o) {
     img.alt = h.name;
     img.loading = 'lazy';
     img.src = assets.url('chars', h.portraitKey || h.assetKey);
-    t.append(img, el('span', `rarity rarity--${h.rarity}`, h.rarity === 'TBD' ? '待定' : h.rarity));
-    t.append(roleIcon(assets, h.role, 'hall-card__role'));
-    const foot = el('span', 'hall-card__foot');
+    // v0.6.1 統一卡牌元件（與編隊／招募卡同一套位置）
+    const art = el('span', 'tc-art');
+    art.append(img, el('span', `rarity rarity--${h.rarity} tc-rar`, h.rarity === 'TBD' ? '待定' : h.rarity), roleIcon(assets, h.role, 'hall-card__role tc-role'));
+    if (c && v.formation.uids.includes(c.uid)) art.append(el('span', 'hall-card__tag tc-mark', '上陣'));
+    if (c?.locked) art.append(el('span', 'hall-card__lock tc-lock', '鎖'));
+    if (extra.label) art.append(el('span', 'hall-card__tag hall-card__tag--soft', extra.label));
+    t.append(art);
+    const foot = el('span', 'hall-card__foot tc-name');
     foot.append(el('b', null, h.name));
     if (c) foot.append(el('span', null, `Lv ${c.level ?? 1}`));
     t.append(foot);
-    if (c) t.append(el('span', 'hall-card__stars', stars(c.stars) + (c.appearanceStage ? ' 覺' : '')));
-    if (c && v.formation.uids.includes(c.uid)) t.append(el('span', 'hall-card__tag', '上陣'));
-    if (c?.locked) t.append(el('span', 'hall-card__lock', '鎖'));
-    if (extra.label) t.append(el('span', 'hall-card__tag hall-card__tag--soft', extra.label));
+    if (c) t.append(starRow(c.stars, 'hall-card__stars', c.appearanceStage ? ' 覺' : ''));
     return t;
   };
 
@@ -209,12 +211,14 @@ export function showHeroHall(screens, o) {
     const next = button('›', 'hd-arrow hd-arrow--r', () => step(1));
     next.setAttribute('aria-label', '下一位');
     next.dataset.act = 'next';
-    art.append(img, prev, next, el('span', `rarity rarity--${hero.rarity}`, hero.rarity));
+    art.classList.add('tc-art');
+    art.style.setProperty('--fc', assets.factionColor(hero.faction).fill);
+    art.append(img, prev, next, el('span', `rarity rarity--${hero.rarity} tc-rar`, hero.rarity), roleIcon(assets, hero.role, 'hd-role tc-role'));
     const name = el('div', 'hd-name');
     name.append(
       el('strong', null, hero.name),
       el('span', 'muted', `${factions.factions[hero.faction]?.name || hero.faction}・${role?.name || hero.role}`),
-      el('span', 'hd-stars', stars(card.stars) + (card.appearanceStage ? '　覺醒' : '')),
+      starRow(card.stars, 'hd-stars', card.appearanceStage ? '　覺醒' : ''),
     );
     const power = el('div', 'hd-power');
     power.dataset.power = String(prog.powerOf(card, { isLeader }));

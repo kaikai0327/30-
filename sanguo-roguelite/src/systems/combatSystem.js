@@ -24,6 +24,17 @@ export const HUD_RESERVE = Object.freeze({ top: 46, bottom: 112 });
 /** 矮螢幕（手機橫放）使用精簡 HUD，留更多高度給戰場；需與 main.css 的 max-height 媒體查詢一致。 */
 export const HUD_RESERVE_COMPACT = Object.freeze({ top: 30, bottom: 76, maxHeight: 520 });
 // v0.6：手機橫放（矮且寬）時武將列改到左側直排，戰場往右讓出 left 寬度；對應 v06.css 的 .bhud--side
+const ATK_FX = 0.14;
+const CAST_FX = 0.5;
+/** 前探→回位位移（px，向右為正）。 */
+export function heroLunge(h) {
+  if (h.castFx > 0) {
+    const p = 1 - h.castFx / CAST_FX; // 0→1
+    return p < 0.3 ? 16 * (p / 0.3) : p < 0.75 ? 16 - 20 * ((p - 0.3) / 0.45) : -4 * (1 - (p - 0.75) / 0.25);
+  }
+  if (h.atkFx > 0) return Math.sin((1 - h.atkFx / ATK_FX) * Math.PI) * 6;
+  return 0;
+}
 export const HUD_RESERVE_SIDE = Object.freeze({ top: 30, bottom: 6, left: 96 });
 export const hudLayoutFor = (w, h) => (h <= HUD_RESERVE_COMPACT.maxHeight && w > h ? 'side' : 'bottom');
 
@@ -128,6 +139,8 @@ export class CombatSystem {
     this.speed = 1;
     this.autoCast = true;
     this.paused = false;
+    /** 繪製圖層開關（截圖／除錯用）；vfx=false 時只畫乾淨人偶 */
+    this.layers = { vfx: true };
   }
 
   // ---- 版面 ---------------------------------------------------------------
@@ -221,6 +234,7 @@ export class CombatSystem {
         rest: 0,
         flash: 0,
         castFx: 0,
+        atkFx: 0, // v0.6.1 普攻前探微動計時
         damageDealt: 0,
         casts: 0,
       };
@@ -426,6 +440,7 @@ export class CombatSystem {
     for (const h of this.heroes) {
       if (h.flash > 0) h.flash -= dt;
       if (h.castFx > 0) h.castFx -= dt;
+      if (h.atkFx > 0) h.atkFx -= dt;
       if (h.rest > 0) {
         // 調息中：不攻擊、不擋敵，緩慢回血
         h.rest -= dt;
@@ -498,6 +513,7 @@ export class CombatSystem {
     const base = Math.atan2(target.y - (h.y - 50), Math.max(30, target.x - h.x));
     const spread = 0.13;
     const dmg = h.stats.damage * m.damageMult;
+    h.atkFx = ATK_FX;
     for (let i = 0; i < n; i++) {
       const ang = base + (i - (n - 1) / 2) * spread;
       this._spawnProjectile(h, h.x + 24, h.y - 50, ang, dmg, m.pierce, 'bolt_ink', true);
@@ -545,7 +561,7 @@ export class CombatSystem {
     const sk = h.skill;
     const m = this.mods;
     h.skillT = this.skillCooldown(h);
-    h.castFx = 0.5;
+    h.castFx = CAST_FX;
     h.casts++;
     const R = (sk.radius || 120) * m.areaScale;
     const dmg = h.stats.damage * m.damageMult * (sk.damageMult || 1);
@@ -963,19 +979,7 @@ export class CombatSystem {
     this._drawGround(ctx);
     this._drawWall(ctx);
 
-    // 羈絆光環
-    const aura = this.bonds?.active.find((b) => b.aura);
-    if (aura) {
-      const col = this.assets.factionColor(aura.faction);
-      ctx.fillStyle = col.light || col.fill;
-      ctx.globalAlpha = 0.18 + Math.sin(this.time * 2) * 0.05;
-      for (const h of this.heroes) {
-        ctx.beginPath();
-        ctx.ellipse(h.x, h.y, 70, 24, 0, 0, TAU);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-    }
+    // v0.6.1：戰鬥待機不畫常駐特效（原羈絆光環脈動已移除；羈絆效果照常生效，顯示在編隊頁）
 
     // 單位層：依 y 排序
     const list = this._drawList;
@@ -998,21 +1002,8 @@ export class CombatSystem {
       else this._drawEnemy(ctx, o);
     }
 
-    // 投射物
-    const pa = this.projectiles.active;
-    for (let i = 0; i < pa.length; i++) {
-      const pr = pa[i];
-      this.assets.draw(ctx, 'vfx', pr.vfx, pr.x, pr.y, { size: pr.size * BOLT_DRAW_SCALE, rotation: pr.ang });
-    }
-
-    // 特效
-    const va = this.vfx.active;
-    for (let i = 0; i < va.length; i++) {
-      const fx = va[i];
-      const k = fx.t / fx.life;
-      const e = 1 - (1 - k) * (1 - k);
-      this.assets.draw(ctx, 'vfx', fx.key, fx.x, fx.y, { size: fx.s0 + (fx.s1 - fx.s0) * e, alpha: fx.a0 * (1 - k), rotation: fx.rot });
-    }
+    // 獨立 VFX 圖層（投射物＋特效）：只在普攻、施放技能、命中時產生，待機時此層為空
+    if (this.layers.vfx) this._drawVfxLayer(ctx);
 
     // 跳字
     ctx.textAlign = 'center';
@@ -1046,14 +1037,7 @@ export class CombatSystem {
     // 敵人一律面向左（防線方向）；manifest facing:"left" 表示原圖已面向左，不需翻轉
     const flip = this.assets.get('chars', e.def.assetKey).entry?.facing !== 'left';
     this.assets.draw(ctx, 'chars', e.def.assetKey, e.x + lunge, e.y + bob, { height: e.r * ENEMY_DRAW_SCALE, flipX: flip });
-    if (e.flash > 0) {
-      ctx.globalAlpha = 0.75;
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(e.x, e.y - e.r * 1.2, e.r, 0, TAU);
-      ctx.fill();
-      ctx.globalAlpha = 1;
-    }
+    if (e.flash > 0) this._flashSprite(ctx, e.def.assetKey, e.x + lunge, e.y + bob, { height: e.r * ENEMY_DRAW_SCALE, flipX: flip }, 0.9);
     if (e.def.showHp && e.hp < e.maxHp) {
       const bw = e.r * 2.2;
       const by = e.y - e.r * (ENEMY_DRAW_SCALE + 0.3);
@@ -1064,26 +1048,49 @@ export class CombatSystem {
     }
   }
 
+  /** v0.6.1：獨立 VFX 圖層。待機期間 projectiles／vfx 皆為空，不會有常駐粒子。 */
+  _drawVfxLayer(ctx) {
+    // 投射物
+    const pa = this.projectiles.active;
+    for (let i = 0; i < pa.length; i++) {
+      const pr = pa[i];
+      this.assets.draw(ctx, 'vfx', pr.vfx, pr.x, pr.y, { size: pr.size * BOLT_DRAW_SCALE, rotation: pr.ang });
+    }
+
+    // 特效
+    const va = this.vfx.active;
+    for (let i = 0; i < va.length; i++) {
+      const fx = va[i];
+      const k = fx.t / fx.life;
+      const e = 1 - (1 - k) * (1 - k);
+      this.assets.draw(ctx, 'vfx', fx.key, fx.x, fx.y, { size: fx.s0 + (fx.s1 - fx.s0) * e, alpha: fx.a0 * (1 - k), rotation: fx.rot });
+    }
+  }
+
+  /** 受擊閃白：用 lighter 疊一次同一張圖，只亮角色本身的像素（不再畫白圓）。 */
+  _flashSprite(ctx, key, x, y, opt, amount) {
+    const prev = ctx.globalCompositeOperation;
+    ctx.globalCompositeOperation = 'lighter';
+    this.assets.draw(ctx, 'chars', key, x, y, { ...opt, alpha: Math.min(1, amount) });
+    ctx.globalCompositeOperation = prev;
+  }
+
   _drawHero(ctx, h) {
     const col = this.assets.factionColor(h.hero.faction);
     const resting = h.rest > 0;
     ctx.strokeStyle = col.fill;
-    ctx.lineWidth = 4;
-    ctx.globalAlpha = 0.8;
+    ctx.lineWidth = 3;
+    ctx.globalAlpha = 0.55; // 靜態陣營腳圈（辨識用，不脈動）
     ctx.beginPath();
     ctx.ellipse(h.x, h.y, h.r * 1.4, h.r * 0.5, 0, 0, TAU);
     ctx.stroke();
     ctx.globalAlpha = resting ? 0.45 : 1;
-    const bob = Math.sin(this.time * 3 + h.idx) * 1.5 - (h.castFx > 0 ? Math.sin((h.castFx / 0.5) * Math.PI) * 10 : 0);
+    // v0.6.1 微動：待機只有 1px 呼吸；普攻前探 6px、放招前探 16px 後回位（後段帶一點後座）
+    const bob = resting ? 0 : Math.sin(this.time * 2 + h.idx) * 1;
     const height = this.data.battle.heroHeight || 128;
-    this.assets.draw(ctx, 'chars', h.hero.assetKey, h.x, h.y + bob, { height });
-    if (h.flash > 0) {
-      ctx.globalAlpha = 0.5;
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(h.x, h.y - height * 0.5, h.r, 0, TAU);
-      ctx.fill();
-    }
+    const dx = heroLunge(h);
+    this.assets.draw(ctx, 'chars', h.hero.assetKey, h.x + dx, h.y + bob, { height });
+    if (h.flash > 0) this._flashSprite(ctx, h.hero.assetKey, h.x + dx, h.y + bob, { height }, (h.flash / 0.12) * 0.8);
     ctx.globalAlpha = 1;
     // 生命條
     const bw = 70;

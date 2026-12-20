@@ -1,0 +1,88 @@
+/* v0.6.1 角色表現分層：非戰鬥＝乾淨卡牌感（無常駐光環／粒子），戰鬥特效只在 VFX 層。
+   統一卡牌元件 .tc：陣營色框＋內金線、左上稀有度、左下職能圖示、右上「上陣」、底部星數列。
+   套用：編隊武將卡（.hero-card）、招募結果、武將總覽／圖鑑（.hall-card）、詳情大圖（.hd-art）。 */
+
+.tc {
+  position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 3px 3px 5px;
+  border: 2px solid var(--fc, #888); border-radius: 8px; overflow: hidden; cursor: pointer;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--fc, #888) 16%, #fffdf7), #fffdf7 55%);
+  box-shadow: inset 0 0 0 1px rgba(217, 178, 90, 0.75); font-family: var(--serif); color: var(--ink);
+  transition: transform 0.12s ease;
+}
+.tc:hover { box-shadow: inset 0 0 0 1px rgba(217, 178, 90, 0.75); }
+@media (hover: hover) { .tc:hover { transform: translateY(-2px); } }
+.tc:active { transform: scale(0.97); }
+.tc.is-selected { border-width: 3px; padding: 2px 2px 4px; box-shadow: inset 0 0 0 1.5px var(--gold-mid, #d9b25a); }
+
+.tc-art { position: relative; display: block; border-radius: 5px; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 85%, color-mix(in srgb, var(--fc, #888) 22%, #fffaf0), #fffaf0 70%); }
+.tc-art > img:first-child { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 12%; border-radius: 0; filter: none; }
+
+/* 左上：稀有度徽章（切角） */
+.tc .tc-rar, .tc-art .tc-rar {
+  position: absolute; top: 0; left: 0; right: auto; z-index: 2; padding: 3px 7px 3px 5px; border-radius: 0;
+  font: 900 11px/1 var(--serif); letter-spacing: 0.04em; color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+}
+.tc-art .tc-rar.rarity--UR { background: linear-gradient(135deg, #b8321f, #d9a441); }
+.tc-art .tc-rar.rarity--SSR { background: linear-gradient(135deg, #c48a1e, #e6bf5a); }
+.tc-art .tc-rar.rarity--SR { background: linear-gradient(135deg, #2f5fa5, #5b8fd6); }
+/* 左下：職能圖示 */
+.tc-role, .tc .hero-card__role, .tc .hall-card__role, .tc .hall-card__role.has-art {
+  position: absolute; left: 2px; bottom: 2px; top: auto; right: auto; z-index: 2; width: 24px; height: 24px;
+  display: grid; place-items: center; border-radius: 50%; font-size: 11px; font-weight: 900;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+}
+.tc-role:not(.has-art) { background: var(--ink); color: var(--paper-2, #fbf6ea); }
+/* 右上：已上陣（朱印） */
+.tc-mark, .tc .hall-card__tag.tc-mark {
+  position: absolute; top: 2px; right: 2px; left: auto; z-index: 2; padding: 2px 4px; border-radius: 2px;
+  font: 900 10px/1.1 var(--serif); letter-spacing: 0.05em; color: #fff; background: #b8321f;
+  box-shadow: inset 0 0 0 1px rgba(255, 240, 220, 0.7);
+}
+.tc-lock, .tc .hall-card__lock, .tc .hero-card__lock {
+  position: absolute; top: 2px; right: 2px; left: auto; z-index: 2; padding: 2px 4px; border-radius: 2px;
+  font: 900 10px/1 var(--serif); color: #fff; background: var(--ink);
+}
+.tc-mark ~ .tc-lock { top: 22px; }
+/* 右下：招募 NEW／UP */
+.tc-badge, .tc .hero-card__badge {
+  position: absolute; right: 2px; bottom: 2px; z-index: 2; padding: 2px 5px; border-radius: 3px; border: 0;
+  font: 900 10px/1 var(--serif); color: #fff; background: var(--jade, #2f8f6a);
+}
+.tc .hall-card__tag--soft { position: absolute; left: 0; right: 0; top: 45%; text-align: center; border-radius: 0; }
+
+/* 名稱與星數列 */
+.tc-name, .tc .hero-card__name { display: block; text-align: center; padding: 3px 2px 0; font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tc .hall-card__foot { display: flex; justify-content: space-between; padding: 3px 4px 0; }
+.tc-stars { display: flex; justify-content: center; gap: 1px; padding: 1px 0 0; font-size: 11px; line-height: 1; letter-spacing: 0; }
+.tc-stars i { font-style: normal; color: rgba(150, 120, 60, 0.35); }
+.tc-stars i.on { color: #d49a1c; text-shadow: 0 0 1px #8a5a00; }
+.tc-stars b { margin-left: 3px; font-size: 10px; color: var(--vermilion); }
+.formation-slot .tc-stars { justify-content: center; }
+
+/* 稀有度只換框色，不加外發光 */
+.tc.pull--UR { border-color: #c8452c; box-shadow: inset 0 0 0 2px #d9a441; }
+.tc.pull--SSR { border-color: #c9962e; box-shadow: inset 0 0 0 1.5px #f0d48a; }
+.hall-card.tc { border-radius: 8px; }
+.hall-card.tc.is-dim .tc-art img { filter: grayscale(1) brightness(0.7); }
+
+/* 詳情大圖：同一套位置規則 */
+.hd-art.tc-art { border: 2px solid var(--fc, #888); box-shadow: inset 0 0 0 1px rgba(217, 178, 90, 0.75); border-radius: 8px; }
+.hd-art.tc-art .tc-rar { font-size: 13px; padding: 5px 10px 5px 7px; }
+.hd-art .hd-role { width: 36px; height: 36px; left: 6px; bottom: 6px; }
+.hd-art > img:first-child { aspect-ratio: auto; object-fit: contain; object-position: bottom; height: 100%; }
+
+/* ── 主城站位：移除發光光圈，改為平面陣色地影＋極輕微呼吸 ── */
+.lobby-hero__ring {
+  border: 0; box-shadow: none; height: 22px; bottom: 18px;
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--fc) 35%, rgba(60, 45, 30, 0.35)), transparent 70%);
+}
+.lobby-hero img { filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.18)); transform-origin: 50% 100%; animation: tc-breathe 4.2s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -0.7s); }
+@keyframes tc-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.012, 1.008); } }
+
+@media (max-width: 520px) {
+  .tc-role, .tc .hero-card__role, .tc .hall-card__role { width: 20px; height: 20px; }
+  .tc-name, .tc .hero-card__name { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .lobby-hero img { animation: none; } .tc { transition: none; } }

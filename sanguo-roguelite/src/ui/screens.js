@@ -1,7 +1,7 @@
 // DOM 介面層：標題、編隊（選將＋選關）、招募、武將／升星、三選一、結算。
 // 只負責顯示與回呼，不持有遊戲狀態；需要重繪時由回呼回傳最新資料。
 
-import { rewardChip, artImg, POOL_CARDBACK, roleIcon } from './dom.js';
+import { rewardChip, artImg, POOL_CARDBACK, roleIcon, starRow } from './dom.js';
 
 const RARITY_ORDER = { UR: 0, SSR: 1, SR: 2, TBD: 3 };
 const ROLE_NAMES_FALLBACK = { vanguard: '猛將', strategist: '謀士', guard: '虎衛', tactician: '奇佐', medic: '醫官' };
@@ -68,17 +68,23 @@ export class Screens {
     return img;
   }
 
-  _heroCard(hero, card, { selected = false, badge = null, onClick, showRole = false } = {}) {
-    const b = el('button', `hero-card${selected ? ' is-selected' : ''}${card?.locked ? ' is-locked' : ''}`);
+  /**
+   * v0.6.1 統一卡牌元件：陣營色框、左上稀有度、左下職能圖示、右上「上陣」、底部星數列。
+   * 人偶只放乾淨立繪，不加任何常駐光環或粒子。
+   */
+  _heroCard(hero, card, { selected = false, deployed = false, badge = null, onClick } = {}) {
+    const b = el('button', `hero-card tc${selected ? ' is-selected' : ''}${card?.locked ? ' is-locked' : ''}`);
     b.type = 'button';
     b.dataset.hero = hero.id;
     if (card) b.dataset.uid = String(card.uid);
     b.style.setProperty('--fc', this.assets.factionColor(hero.faction).fill);
-    b.append(this._portrait(hero), el('span', 'hero-card__name', hero.name), el('span', `rarity rarity--${hero.rarity}`, hero.rarity));
-    if (card) b.append(el('span', 'hero-card__stars', stars(card.stars)));
-    if (card?.locked) b.append(el('span', 'hero-card__lock', '鎖'));
-    if (badge) b.append(el('span', 'hero-card__badge', badge));
-    if (showRole) b.append(roleIcon(this.assets, hero.role, 'hero-card__role'));
+    const art = el('span', 'tc-art');
+    art.append(this._portrait(hero), el('span', `rarity rarity--${hero.rarity} tc-rar`, hero.rarity), roleIcon(this.assets, hero.role, 'hero-card__role tc-role'));
+    if (deployed) art.append(el('span', 'hero-card__deploy tc-mark', '上陣'));
+    if (card?.locked) art.append(el('span', 'hero-card__lock tc-lock', '鎖'));
+    if (badge) art.append(el('span', 'hero-card__badge tc-badge', badge));
+    b.append(art, el('span', 'hero-card__name tc-name', hero.name));
+    if (card) b.append(starRow(card.stars, 'hero-card__stars'));
     if (onClick) b.addEventListener('click', onClick);
     return b;
   }
@@ -174,7 +180,7 @@ export class Screens {
           });
           const rm = button('×', 'btn--mini btn--x', () => toggle(c));
           rm.setAttribute('aria-label', `移除 ${h.name}`);
-          slot.append(this._portrait(h), el('span', 'formation-slot__name', h.name), el('span', 'hero-card__stars', stars(c.stars)), lead, rm);
+          slot.append(this._portrait(h), el('span', 'formation-slot__name', h.name), starRow(c.stars, 'hero-card__stars'), lead, rm);
         } else {
           slot.append(el('span', 'muted', i < team.min ? '必選' : '可選'));
         }
@@ -227,12 +233,9 @@ export class Screens {
       grid.replaceChildren(
         ...list.map(({ c, h }) => {
           const inTeam = f.uids.some((u) => cardOf(u)?.heroId === h.id);
-          return this._heroCard(h, c, {
-            selected: inTeam,
-            badge: `${roles[h.role]?.name || ROLE_NAMES_FALLBACK[h.role] || h.role}`,
-            showRole: true,
-            onClick: () => toggle(c),
-          });
+          const node = this._heroCard(h, c, { selected: inTeam, deployed: inTeam, onClick: () => toggle(c) });
+          node.title = `${h.name}・${roles[h.role]?.name || ROLE_NAMES_FALLBACK[h.role] || h.role}`;
+          return node;
         }),
       );
     };
@@ -400,7 +403,7 @@ export class Screens {
         ...list.map(({ c, h }) =>
           this._heroCard(h, c, {
             selected: c.uid === selected,
-            badge: formationUids.includes(c.uid) ? '上陣' : null,
+            deployed: formationUids.includes(c.uid),
             onClick: () => {
               selected = c.uid;
               flash = null;

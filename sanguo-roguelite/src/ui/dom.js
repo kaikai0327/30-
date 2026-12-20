@@ -22,6 +22,14 @@ export function button(label, cls, onClick) {
 
 export const stars = (n) => '★'.repeat(n) + '☆'.repeat(Math.max(0, 5 - n));
 
+/** v0.6.1 卡牌元件：星數列（文字內容與 stars() 相同，已得星亮金、未得星淡化）。 */
+export function starRow(n, cls = '', suffix = '') {
+  const s = el('span', `tc-stars ${cls}`.trim());
+  for (let i = 0; i < 5; i++) s.append(el('i', i < n ? 'on' : null, i < n ? '★' : '☆'));
+  if (suffix) s.append(el('b', null, suffix));
+  return s;
+}
+
 export const fmtNum = (n) => Math.floor(n).toLocaleString();
 
 export function fmtTime(sec) {

@@ -1,5 +1,5 @@
 {
-  "version": "0.6.0",
+  "version": "0.6.1",
   "_comment": "路徑相對於本檔所在的 assets/ 資料夾。GPT 交圖時只要依 path 放檔（.webp 或 .png 皆可），不必改程式；缺檔自動以陣營色塊佔位。",
   "fallback": {
     "tryExtensions": [

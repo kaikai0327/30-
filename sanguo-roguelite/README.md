@@ -1,6 +1,12 @@
-# 三國・割草錄（v0.6.0 國風介面去工程化）
+# 三國・割草錄（v0.6.1 卡牌感與戰鬥特效分層）
 
 三國題材「多將守線 × 割草肉鴿」。純 HTML + ES Modules，免建置、免安裝套件。
+
+v0.6.1 依 Gemini「非戰鬥乾淨卡牌感與戰鬥特效分層」指令包（`styles/v061.css`）：
+- **非戰鬥去常駐特效**：主城站位移除發光光圈（改平面陣色地影＋1.2% 呼吸縮放）；卡片稀有度只換框色、不加外發光。
+- **統一卡牌元件 `.tc`**（編隊、招募結果、武將總覽／圖鑑、詳情大圖）：陣營色框＋內金線、左上稀有度、左下職能圖示、右上「上陣」朱印、底部星數列（`starRow`）。
+- **戰鬥分層**：待機只畫人偶＋腳圈＋血條＋主帥旗（移除羈絆光環脈動）；投射物與技能特效集中在獨立 VFX 層（`_drawVfxLayer`，`combat.layers.vfx` 可單獨關閉）。普攻前探 6px、放招前探 16px→回位（`heroLunge`），受擊閃白改為角色像素提亮（`_flashSprite`）。
+- 立繪本身畫進去的光效無法由程式移除，需 GPT 交「去特效乾淨版」（見報告）。
 
 v0.6.0 依 Gemini「國風按鈕美術設計與介面去工程化」指令包（樣式集中在 `styles/v06.css`）：
 - **統一按鈕元件**：`.btn--primary`（出征／開始挑戰／再戰）＝`btn_primary_jade` 翠玉底板＋白字金邊陰影；`.btn--action`（招募／單抽／十連／升星／升級／收取）＝`btn_action_gold` 琥珀金底板＋濃墨字；`.btn`／`.btn--ghost`（返回／取消）＝`btn_secondary_paper` 宣紙底板。底板用 `border-image` 九宮格拉伸，兩端雕花不變形。
@@ -77,6 +83,7 @@ index.html               入口
 styles/main.css          國風彩墨樣式
 styles/v05.css           v0.5 主城／副本海報／武將大廳（含手機直橫式）
 styles/v06.css           v0.6 國風按鈕元件、分頁、戰鬥徽章、橫放左側武將列、三選一槽位
+styles/v061.css          v0.6.1 統一卡牌元件、主城去光圈
 assets/manifest.json     資產登記＋fallback 設定（顏色、尺寸、錨點）
 data/                    純資料（可整表替換，不必改程式）
   characters.json        48 位武將（第 1 批 32＋第 2 批 16）、稀有度倍率、unlockPhase
@@ -116,7 +123,7 @@ src/main.js              組裝與狀態註冊
 tools/validate_assets.mjs 缺圖清單（Node）
 tools/import_gpt_assets.py GPT 原圖匯入（去背、轉 WebP、合併 manifest）
 tools/pack_release.py    打包（單檔 ≤ 30MB，超過自動分割 part1～3）
-tools/tests/             v3_acceptance（52 項）、v05_acceptance（59 項）、v06_acceptance（27 項）、balance_sim
+tools/tests/             v3_acceptance（52 項）、v05_acceptance（59 項）、v06_acceptance（27 項）、v061_acceptance（16 項）、balance_sim
 ```
 
 狀態機：`title（主城）→ modes（副本）→ battle ⇄ levelup_draft → result → title／modes／formation`；隊伍不足 3 人時改進 `formation`；`title ⇄ gacha`、`title ⇄ roster（武將大廳）`、`title ⇄ formation`。
