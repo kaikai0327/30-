@@ -1,6 +1,6 @@
 // 局內肉鴿：兵法／錦囊三選一。
 // 詞條定義來自 data/draft_cards.json（資料驅動），本系統只負責「加權抽選、堆疊上限、套用效果」。
-// 效果格式：{ stat, op: 'add' | 'mul', value } 或 { op: 'healPct', value }。
+// 效果格式：{ stat, op: 'add' | 'mul', value } 或立即效果 { op: 'healTeamPct' | 'wallHealPct', value }。
 
 export class DraftSystem {
   /**
@@ -46,31 +46,32 @@ export class DraftSystem {
     return picks;
   }
 
-  /** 套用到玩家（combatSystem 的 player），回傳新的堆疊數。 */
-  apply(cardId, player) {
+  /**
+   * 套用到目標（v0.3.0 起為 combatSystem 本身）：
+   *   target.stats            全隊數值（TEAM_MODS），{stat, op:add|mul} 直接改這裡
+   *   target.applyInstant()   立即效果（op: healTeamPct / wallHealPct）
+   *   target.onStatsChanged() 數值變更後的連動（例如防線上限提高時補血）
+   */
+  apply(cardId, target) {
     const card = this.byId.get(cardId);
     if (!card) {
       console.warn(`[draft] 未知詞條 ${cardId}`);
       return 0;
     }
-    const s = player.stats;
+    const s = target.stats;
     for (const fx of card.effects || []) {
-      if (fx.op === 'healPct') {
-        player.hp = Math.min(s.maxHp, player.hp + s.maxHp * fx.value);
+      if (!fx.stat) {
+        target.applyInstant?.(fx.op, fx.value);
         continue;
       }
       if (!(fx.stat in s)) {
         console.warn(`[draft] ${cardId} 指向未知數值 ${fx.stat}，已略過`);
         continue;
       }
-      if (fx.op === 'add') {
-        s[fx.stat] += fx.value;
-        if (fx.stat === 'maxHp') player.hp += fx.value; // 加上限同時補等量
-      } else if (fx.op === 'mul') {
-        s[fx.stat] *= fx.value;
-      }
+      if (fx.op === 'add') s[fx.stat] += fx.value;
+      else if (fx.op === 'mul') s[fx.stat] *= fx.value;
+      target.onStatsChanged?.(fx.stat);
     }
-    player.hp = Math.min(s.maxHp, player.hp);
     const n = this.stackOf(cardId) + 1;
     this.stacks.set(cardId, n);
     this.history.push(cardId);

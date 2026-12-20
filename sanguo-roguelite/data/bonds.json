@@ -1,0 +1,82 @@
+{
+  "version": "0.3.0",
+  "_comment": "陣營羈絆：依上陣同陣營人數累進生效（2→3→4 皆計）。mods 對全隊生效；mul 為乘、add 為加。",
+  "tiers": [
+    {
+      "count": 2,
+      "label": "全隊攻速與冷卻效率 +10%",
+      "mods": {
+        "attackIntervalMult": {
+          "mul": 0.909
+        },
+        "skillCooldownMult": {
+          "mul": 0.909
+        }
+      }
+    },
+    {
+      "count": 3,
+      "label": "技能範圍與傷害 +20%，啟動陣營光環",
+      "mods": {
+        "areaScale": {
+          "add": 0.2
+        },
+        "damageMult": {
+          "add": 0.2
+        }
+      },
+      "aura": true
+    },
+    {
+      "count": 4,
+      "label": "全隊暴擊率 +15%、防線最大血量 +25%",
+      "mods": {
+        "critChance": {
+          "add": 0.15
+        },
+        "wallMaxHpMult": {
+          "mul": 1.25
+        }
+      }
+    }
+  ],
+  "auras": {
+    "_comment": "3 人同陣營時啟動的戰場光環（暫定，待 Gemini 定案）。",
+    "shu": {
+      "name": "仁德",
+      "desc": "上陣武將每秒回復 1.5% 生命",
+      "mods": {
+        "heroRegenPct": {
+          "add": 0.015
+        }
+      }
+    },
+    "wei": {
+      "name": "霸業",
+      "desc": "全隊傷害再 +10%",
+      "mods": {
+        "damageMult": {
+          "add": 0.1
+        }
+      }
+    },
+    "wu": {
+      "name": "火攻",
+      "desc": "技能冷卻再 -10%",
+      "mods": {
+        "skillCooldownMult": {
+          "mul": 0.9
+        }
+      }
+    },
+    "qun": {
+      "name": "亂世",
+      "desc": "普攻間隔再 -10%",
+      "mods": {
+        "attackIntervalMult": {
+          "mul": 0.9
+        }
+      }
+    }
+  }
+}

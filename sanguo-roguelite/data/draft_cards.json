@@ -1,22 +1,173 @@
 {
-  "version": "0.1.0",
-  "_comment": "局內三選一詞條。type: bingfa=兵法 / jinnang=錦囊。effects: {stat, op:add|mul, value} 或 {op:healPct, value}。stat 名稱對應 combatSystem 的 BASE_STATS。",
+  "version": "0.3.0",
+  "_comment": "守線制三選一。stat 對應 combatSystem 的 TEAM_MODS；op:healTeamPct／wallHealPct 為立即效果。",
   "cards": [
-    { "id": "bf_jifeng",    "type": "bingfa",  "name": "疾風", "desc": "普攻間隔 -15%",             "assetKey": "card_jifeng",    "weight": 10, "maxStacks": 5,
-      "effects": [ { "stat": "attackIntervalMult", "op": "mul", "value": 0.85 } ] },
-    { "id": "bf_changqu",   "type": "bingfa",  "name": "長驅", "desc": "技能範圍與彈體 +20%",       "assetKey": "card_changqu",   "weight": 9,  "maxStacks": 5,
-      "effects": [ { "stat": "areaScale", "op": "add", "value": 0.2 } ] },
-    { "id": "bf_liannu",    "type": "bingfa",  "name": "連弩", "desc": "普攻投射物 +1",             "assetKey": "card_liannu",    "weight": 8,  "maxStacks": 4,
-      "effects": [ { "stat": "projectileCount", "op": "add", "value": 1 } ] },
-    { "id": "bf_yunchou",   "type": "bingfa",  "name": "運籌", "desc": "技能冷卻 -20%",             "assetKey": "card_yunchou",   "weight": 8,  "maxStacks": 4,
-      "effects": [ { "stat": "skillCooldownMult", "op": "mul", "value": 0.8 } ] },
-    { "id": "bf_pojun",     "type": "bingfa",  "name": "破軍", "desc": "全傷害 +20%",               "assetKey": "card_pojun",     "weight": 10, "maxStacks": 5,
-      "effects": [ { "stat": "damageMult", "op": "add", "value": 0.2 } ] },
-    { "id": "bf_chuanyang", "type": "bingfa",  "name": "穿楊", "desc": "普攻穿透 +1、彈速 +10%",    "assetKey": "card_chuanyang", "weight": 7,  "maxStacks": 3,
-      "effects": [ { "stat": "pierce", "op": "add", "value": 1 }, { "stat": "boltSpeed", "op": "mul", "value": 1.1 } ] },
-    { "id": "jn_shenxing",  "type": "jinnang", "name": "神行錦囊", "desc": "移速 +12%、拾取範圍 +25%", "assetKey": "card_shenxing", "weight": 7,  "maxStacks": 3,
-      "effects": [ { "stat": "moveSpeed", "op": "mul", "value": 1.12 }, { "stat": "pickupRadius", "op": "mul", "value": 1.25 } ] },
-    { "id": "jn_huichun",   "type": "jinnang", "name": "回春錦囊", "desc": "生命上限 +15，立即回復 30%", "assetKey": "card_huichun", "weight": 6, "maxStacks": 99,
-      "effects": [ { "stat": "maxHp", "op": "add", "value": 15 }, { "op": "healPct", "value": 0.3 } ] }
+    {
+      "id": "bf_jifeng",
+      "type": "bingfa",
+      "name": "疾風",
+      "desc": "全隊普攻間隔 -15%",
+      "assetKey": "card_jifeng",
+      "weight": 10,
+      "maxStacks": 5,
+      "effects": [
+        {
+          "stat": "attackIntervalMult",
+          "op": "mul",
+          "value": 0.85
+        }
+      ]
+    },
+    {
+      "id": "bf_changqu",
+      "type": "bingfa",
+      "name": "長驅",
+      "desc": "技能範圍與彈體 +20%",
+      "assetKey": "card_changqu",
+      "weight": 9,
+      "maxStacks": 5,
+      "effects": [
+        {
+          "stat": "areaScale",
+          "op": "add",
+          "value": 0.2
+        }
+      ]
+    },
+    {
+      "id": "bf_liannu",
+      "type": "bingfa",
+      "name": "連弩",
+      "desc": "普攻投射物 +1",
+      "assetKey": "card_liannu",
+      "weight": 7,
+      "maxStacks": 3,
+      "effects": [
+        {
+          "stat": "projectileBonus",
+          "op": "add",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "bf_yunchou",
+      "type": "bingfa",
+      "name": "運籌",
+      "desc": "技能冷卻 -20%",
+      "assetKey": "card_yunchou",
+      "weight": 8,
+      "maxStacks": 4,
+      "effects": [
+        {
+          "stat": "skillCooldownMult",
+          "op": "mul",
+          "value": 0.8
+        }
+      ]
+    },
+    {
+      "id": "bf_pojun",
+      "type": "bingfa",
+      "name": "破軍",
+      "desc": "全隊傷害 +20%",
+      "assetKey": "card_pojun",
+      "weight": 10,
+      "maxStacks": 5,
+      "effects": [
+        {
+          "stat": "damageMult",
+          "op": "add",
+          "value": 0.2
+        }
+      ]
+    },
+    {
+      "id": "bf_chuanyang",
+      "type": "bingfa",
+      "name": "穿楊",
+      "desc": "穿透數 +1",
+      "assetKey": "card_chuanyang",
+      "weight": 8,
+      "maxStacks": 3,
+      "effects": [
+        {
+          "stat": "pierce",
+          "op": "add",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "bf_fenlie",
+      "type": "bingfa",
+      "name": "分裂",
+      "desc": "彈道分裂：命中後分出 2 道子彈",
+      "assetKey": "card_fenlie",
+      "weight": 6,
+      "maxStacks": 2,
+      "effects": [
+        {
+          "stat": "split",
+          "op": "add",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "bf_jitui",
+      "type": "bingfa",
+      "name": "擊退",
+      "desc": "擊退距離 +40%",
+      "assetKey": "card_jitui",
+      "weight": 7,
+      "maxStacks": 3,
+      "effects": [
+        {
+          "stat": "knockbackMult",
+          "op": "add",
+          "value": 0.4
+        }
+      ]
+    },
+    {
+      "id": "jn_jiangu",
+      "type": "jinnang",
+      "name": "防線堅固",
+      "desc": "防線最大血量 +20%，並修復 20%",
+      "assetKey": "card_jiangu",
+      "weight": 8,
+      "maxStacks": 4,
+      "effects": [
+        {
+          "stat": "wallMaxHpMult",
+          "op": "mul",
+          "value": 1.2
+        },
+        {
+          "op": "wallHealPct",
+          "value": 0.2
+        }
+      ]
+    },
+    {
+      "id": "jn_huichun",
+      "type": "jinnang",
+      "name": "回春錦囊",
+      "desc": "全隊回復 40%、防線修復 10%",
+      "assetKey": "card_huichun",
+      "weight": 6,
+      "maxStacks": 99,
+      "effects": [
+        {
+          "op": "healTeamPct",
+          "value": 0.4
+        },
+        {
+          "op": "wallHealPct",
+          "value": 0.1
+        }
+      ]
+    }
   ]
 }

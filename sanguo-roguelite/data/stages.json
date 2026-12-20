@@ -1,18 +1,18 @@
 {
-  "version": "0.2.0",
-  "_comment": "spawn.baseRate/maxRate 單位為每秒生成數；waves.types 為權重；elites 為精英登場秒數。",
+  "version": "0.3.0",
+  "_comment": "守線制：敵軍從右側生成向左推進；wallHp=防線血量；bossAt=敵將登場秒數（擊破即勝）；elites=精英登場秒數。",
   "stages": [
     {
       "id": "stage_shu_cuiye",
       "name": "蜀・翠野關隘",
-      "desc": "存活 3 分鐘。敵潮逐步加速。",
+      "desc": "守住防線 3 分鐘，或擊破敵軍主將。",
       "bgKey": "bg_shu_cuiye",
       "duration": 180,
       "spawn": {
-        "baseRate": 1.4,
+        "baseRate": 1.12,
         "rateGrowth": 0.07,
-        "maxRate": 14,
-        "hpGrowthPerMin": 0.4
+        "maxRate": 9.8,
+        "hpGrowthPerMin": 0.7
       },
       "waves": [
         {
@@ -49,19 +49,21 @@
         60,
         120,
         165
-      ]
+      ],
+      "wallHp": 1000,
+      "bossAt": 135
     },
     {
       "id": "stage_wei_guandu",
       "name": "魏・官渡沙原",
-      "desc": "存活 3 分鐘。輕騎更多。",
+      "desc": "守住防線 3 分鐘，或擊破敵軍主將。",
       "bgKey": "bg_wei_guandu",
       "duration": 180,
       "spawn": {
-        "baseRate": 1.4,
+        "baseRate": 1.12,
         "rateGrowth": 0.07,
-        "maxRate": 14,
-        "hpGrowthPerMin": 0.4
+        "maxRate": 9.8,
+        "hpGrowthPerMin": 0.7
       },
       "waves": [
         {
@@ -91,19 +93,21 @@
         60,
         120,
         165
-      ]
+      ],
+      "wallHp": 1000,
+      "bossAt": 135
     },
     {
       "id": "stage_wu_chibi",
       "name": "吳・赤壁江岸",
-      "desc": "存活 3 分鐘。力士較早登場。",
+      "desc": "守住防線 3 分鐘，或擊破敵軍主將。",
       "bgKey": "bg_wu_chibi",
       "duration": 180,
       "spawn": {
-        "baseRate": 1.4,
+        "baseRate": 1.12,
         "rateGrowth": 0.07,
-        "maxRate": 14,
-        "hpGrowthPerMin": 0.4
+        "maxRate": 9.8,
+        "hpGrowthPerMin": 0.7
       },
       "waves": [
         {
@@ -134,19 +138,21 @@
         60,
         120,
         165
-      ]
+      ],
+      "wallHp": 1000,
+      "bossAt": 135
     },
     {
       "id": "stage_qun_hulao",
       "name": "群・虎牢關前",
-      "desc": "存活 4 分鐘。精英更頻繁。",
+      "desc": "守住防線 4 分鐘，或擊破敵軍主將。",
       "bgKey": "bg_qun_hulao",
       "duration": 240,
       "spawn": {
-        "baseRate": 2.0,
+        "baseRate": 1.6,
         "rateGrowth": 0.09,
-        "maxRate": 18,
-        "hpGrowthPerMin": 0.55
+        "maxRate": 12.6,
+        "hpGrowthPerMin": 0.8
       },
       "waves": [
         {
@@ -178,7 +184,9 @@
         100,
         160,
         220
-      ]
+      ],
+      "wallHp": 1300,
+      "bossAt": 195
     }
   ]
 }

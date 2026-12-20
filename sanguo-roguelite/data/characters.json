@@ -1,10 +1,10 @@
 {
-  "version": "0.2.0",
-  "_comment": "依 GPT 已交付的 32 位立繪建立（目標 48 位，第 2 批 16 位待交）。稀有度與定位為暫定，待 Gemini 規格整表替換。assetKey＝戰鬥去背圖，portraitKey＝UI 立繪。",
+  "version": "0.3.0",
+  "_comment": "48 位定案（四陣營各 12）。unlockPhase=1：已交付 32 位；unlockPhase=2：第 2 批 16 位預留欄位（placeholder，不進卡池、不顯示於編隊），交圖後改名與 assetKey 即可開放。稀有度倍率依 Gemini v0.3 指令；個別武將稀有度／職能仍為暫排。",
   "rarityScale": {
     "SR": 1.0,
-    "SSR": 1.1,
-    "UR": 1.2
+    "SSR": 1.15,
+    "UR": 1.3
   },
   "characters": [
     {
@@ -14,7 +14,8 @@
       "rarity": "UR",
       "role": "vanguard",
       "assetKey": "char_shu_guanyu",
-      "portraitKey": "char_shu_guanyu_portrait"
+      "portraitKey": "char_shu_guanyu_portrait",
+      "unlockPhase": 1
     },
     {
       "id": "shu_zhaoyun",
@@ -23,7 +24,8 @@
       "rarity": "UR",
       "role": "vanguard",
       "assetKey": "char_shu_zhaoyun",
-      "portraitKey": "char_shu_zhaoyun_portrait"
+      "portraitKey": "char_shu_zhaoyun_portrait",
+      "unlockPhase": 1
     },
     {
       "id": "shu_liubei",
@@ -32,7 +34,8 @@
       "rarity": "SSR",
       "role": "medic",
       "assetKey": "char_shu_liubei",
-      "portraitKey": "char_shu_liubei_portrait"
+      "portraitKey": "char_shu_liubei_portrait",
+      "unlockPhase": 1
     },
     {
       "id": "shu_machao",
@@ -41,7 +44,8 @@
       "rarity": "SSR",
       "role": "vanguard",
       "assetKey": "char_shu_machao",
-      "portraitKey": "char_shu_machao_portrait"
+      "portraitKey": "char_shu_machao_portrait",
+      "unlockPhase": 1
     },
     {
       "id": "shu_jiangwei",
@@ -50,7 +54,8 @@
       "rarity": "SSR",
       "role": "tactician",
       "assetKey": "char_shu_jiangwei",
-      "portraitKey": "char_shu_jiangwei_portrait"
+      "portraitKey": "char_shu_jiangwei_portrait",
+      "unlockPhase": 1
     },
     {
       "id": "shu_fazheng",
@@ -59,7 +64,8 @@
       "rarity": "SR",
       "role": "strategist",
       "assetKey": "char_shu_fazheng",
-      "portraitKey": "char_shu_fazheng_portrait"
+      "portraitKey": "char_shu_fazheng_portrait",
+      "unlockPhase": 1
     },
     {
       "id": "shu_weiyan",
@@ -68,7 +74,8 @@
       "rarity": "SR",
       "role": "guard",
       "assetKey": "char_shu_weiyan",
-      "portraitKey": "char_shu_weiyan_portrait"
+      "portraitKey": "char_shu_weiyan_portrait",
+      "unlockPhase": 1
     },
     {
       "id": "shu_madai",
@@ -77,7 +84,8 @@
       "rarity": "SR",
       "role": "tactician",
       "assetKey": "char_shu_madai",
-      "portraitKey": "char_shu_madai_portrait"
+      "portraitKey": "char_shu_madai_portrait",
+      "unlockPhase": 1
     },
     {
       "id": "wei_caocao",
@@ -86,7 +94,8 @@
       "rarity": "UR",
       "role": "tactician",
       "assetKey": "char_wei_caocao",
-      "portraitKey": "char_wei_caocao_portrait"
+      "portraitKey": "char_wei_caocao_portrait",
+      "unlockPhase": 1
     },
     {
       "id": "wei_simayi",
@@ -95,7 +104,8 @@
       "rarity": "UR",
       "role": "strategist",
       "assetKey": "char_wei_simayi",
-      "portraitKey": "char_wei_simayi_portrait"
+      "portraitKey": "char_wei_simayi_portrait",
+      "unlockPhase": 1
     },
     {
       "id": "wei_zhangliao",
@@ -104,7 +114,8 @@
       "rarity": "SSR",
       "role": "vanguard",
       "assetKey": "char_wei_zhangliao",
-      "portraitKey": "char_wei_zhangliao_portrait"
+      "portraitKey": "char_wei_zhangliao_portrait",
+      "unlockPhase": 1
     },
     {
       "id": "wei_xunyu",
@@ -113,7 +124,8 @@
       "rarity": "SSR",
       "role": "strategist",
       "assetKey": "char_wei_xunyu",
-      "portraitKey": "char_wei_xunyu_portrait"
+      "portraitKey": "char_wei_xunyu_portrait",
+      "unlockPhase": 1
     },
     {
       "id": "wei_caoren",
@@ -122,7 +134,8 @@
       "rarity": "SSR",
       "role": "guard",
       "assetKey": "char_wei_caoren",
-      "portraitKey": "char_wei_caoren_portrait"
+      "portraitKey": "char_wei_caoren_portrait",
+      "unlockPhase": 1
     },
     {
       "id": "wei_xuhuang",
@@ -131,7 +144,8 @@
       "rarity": "SR",
       "role": "vanguard",
       "assetKey": "char_wei_xuhuang",
-      "portraitKey": "char_wei_xuhuang_portrait"
+      "portraitKey": "char_wei_xuhuang_portrait",
+      "unlockPhase": 1
     },
     {
       "id": "wei_lejin",
@@ -140,7 +154,8 @@
       "rarity": "SR",
       "role": "tactician",
       "assetKey": "char_wei_lejin",
-      "portraitKey": "char_wei_lejin_portrait"
+      "portraitKey": "char_wei_lejin_portrait",
+      "unlockPhase": 1
     },
     {
       "id": "wei_yujin",
@@ -149,7 +164,8 @@
       "rarity": "SR",
       "role": "guard",
       "assetKey": "char_wei_yujin",
-      "portraitKey": "char_wei_yujin_portrait"
+      "portraitKey": "char_wei_yujin_portrait",
+      "unlockPhase": 1
     },
     {
       "id": "wu_zhouyu",
@@ -158,7 +174,8 @@
       "rarity": "UR",
       "role": "strategist",
       "assetKey": "char_wu_zhouyu",
-      "portraitKey": "char_wu_zhouyu_portrait"
+      "portraitKey": "char_wu_zhouyu_portrait",
+      "unlockPhase": 1
     },
     {
       "id": "wu_sunshangxiang",
@@ -167,7 +184,8 @@
       "rarity": "UR",
       "role": "tactician",
       "assetKey": "char_wu_sunshangxiang",
-      "portraitKey": "char_wu_sunshangxiang_portrait"
+      "portraitKey": "char_wu_sunshangxiang_portrait",
+      "unlockPhase": 1
     },
     {
       "id": "wu_sunquan",
@@ -176,7 +194,8 @@
       "rarity": "SSR",
       "role": "guard",
       "assetKey": "char_wu_sunquan",
-      "portraitKey": "char_wu_sunquan_portrait"
+      "portraitKey": "char_wu_sunquan_portrait",
+      "unlockPhase": 1
     },
     {
       "id": "wu_lvmeng",
@@ -185,7 +204,8 @@
       "rarity": "SSR",
       "role": "vanguard",
       "assetKey": "char_wu_lvmeng",
-      "portraitKey": "char_wu_lvmeng_portrait"
+      "portraitKey": "char_wu_lvmeng_portrait",
+      "unlockPhase": 1
     },
     {
       "id": "wu_xiaoqiao",
@@ -194,7 +214,8 @@
       "rarity": "SSR",
       "role": "medic",
       "assetKey": "char_wu_xiaoqiao",
-      "portraitKey": "char_wu_xiaoqiao_portrait"
+      "portraitKey": "char_wu_xiaoqiao_portrait",
+      "unlockPhase": 1
     },
     {
       "id": "wu_taishici",
@@ -203,7 +224,8 @@
       "rarity": "SR",
       "role": "tactician",
       "assetKey": "char_wu_taishici",
-      "portraitKey": "char_wu_taishici_portrait"
+      "portraitKey": "char_wu_taishici_portrait",
+      "unlockPhase": 1
     },
     {
       "id": "wu_lusu",
@@ -212,7 +234,8 @@
       "rarity": "SR",
       "role": "medic",
       "assetKey": "char_wu_lusu",
-      "portraitKey": "char_wu_lusu_portrait"
+      "portraitKey": "char_wu_lusu_portrait",
+      "unlockPhase": 1
     },
     {
       "id": "wu_chengpu",
@@ -221,7 +244,8 @@
       "rarity": "SR",
       "role": "guard",
       "assetKey": "char_wu_chengpu",
-      "portraitKey": "char_wu_chengpu_portrait"
+      "portraitKey": "char_wu_chengpu_portrait",
+      "unlockPhase": 1
     },
     {
       "id": "qun_lvbu",
@@ -230,7 +254,8 @@
       "rarity": "UR",
       "role": "vanguard",
       "assetKey": "char_qun_lvbu",
-      "portraitKey": "char_qun_lvbu_portrait"
+      "portraitKey": "char_qun_lvbu_portrait",
+      "unlockPhase": 1
     },
     {
       "id": "qun_zhangjiao",
@@ -239,7 +264,8 @@
       "rarity": "UR",
       "role": "strategist",
       "assetKey": "char_qun_zhangjiao",
-      "portraitKey": "char_qun_zhangjiao_portrait"
+      "portraitKey": "char_qun_zhangjiao_portrait",
+      "unlockPhase": 1
     },
     {
       "id": "qun_zuoci",
@@ -248,7 +274,8 @@
       "rarity": "SSR",
       "role": "strategist",
       "assetKey": "char_qun_zuoci",
-      "portraitKey": "char_qun_zuoci_portrait"
+      "portraitKey": "char_qun_zuoci_portrait",
+      "unlockPhase": 1
     },
     {
       "id": "qun_yuji",
@@ -257,7 +284,8 @@
       "rarity": "SSR",
       "role": "medic",
       "assetKey": "char_qun_yuji",
-      "portraitKey": "char_qun_yuji_portrait"
+      "portraitKey": "char_qun_yuji_portrait",
+      "unlockPhase": 1
     },
     {
       "id": "qun_yuanshao",
@@ -266,7 +294,8 @@
       "rarity": "SSR",
       "role": "tactician",
       "assetKey": "char_qun_yuanshao",
-      "portraitKey": "char_qun_yuanshao_portrait"
+      "portraitKey": "char_qun_yuanshao_portrait",
+      "unlockPhase": 1
     },
     {
       "id": "qun_yanliang",
@@ -275,7 +304,8 @@
       "rarity": "SR",
       "role": "vanguard",
       "assetKey": "char_qun_yanliang",
-      "portraitKey": "char_qun_yanliang_portrait"
+      "portraitKey": "char_qun_yanliang_portrait",
+      "unlockPhase": 1
     },
     {
       "id": "qun_wenchou",
@@ -284,7 +314,8 @@
       "rarity": "SR",
       "role": "vanguard",
       "assetKey": "char_qun_wenchou",
-      "portraitKey": "char_qun_wenchou_portrait"
+      "portraitKey": "char_qun_wenchou_portrait",
+      "unlockPhase": 1
     },
     {
       "id": "qun_zhangren",
@@ -293,7 +324,184 @@
       "rarity": "SR",
       "role": "guard",
       "assetKey": "char_qun_zhangren",
-      "portraitKey": "char_qun_zhangren_portrait"
+      "portraitKey": "char_qun_zhangren_portrait",
+      "unlockPhase": 1
+    },
+    {
+      "id": "shu_p2_01",
+      "name": "待定・蜀9",
+      "faction": "shu",
+      "rarity": "TBD",
+      "role": "vanguard",
+      "assetKey": "char_shu_p2_01",
+      "portraitKey": "char_shu_p2_01_portrait",
+      "unlockPhase": 2,
+      "placeholder": true
+    },
+    {
+      "id": "shu_p2_02",
+      "name": "待定・蜀10",
+      "faction": "shu",
+      "rarity": "TBD",
+      "role": "vanguard",
+      "assetKey": "char_shu_p2_02",
+      "portraitKey": "char_shu_p2_02_portrait",
+      "unlockPhase": 2,
+      "placeholder": true
+    },
+    {
+      "id": "shu_p2_03",
+      "name": "待定・蜀11",
+      "faction": "shu",
+      "rarity": "TBD",
+      "role": "vanguard",
+      "assetKey": "char_shu_p2_03",
+      "portraitKey": "char_shu_p2_03_portrait",
+      "unlockPhase": 2,
+      "placeholder": true
+    },
+    {
+      "id": "shu_p2_04",
+      "name": "待定・蜀12",
+      "faction": "shu",
+      "rarity": "TBD",
+      "role": "vanguard",
+      "assetKey": "char_shu_p2_04",
+      "portraitKey": "char_shu_p2_04_portrait",
+      "unlockPhase": 2,
+      "placeholder": true
+    },
+    {
+      "id": "wei_p2_01",
+      "name": "待定・魏9",
+      "faction": "wei",
+      "rarity": "TBD",
+      "role": "vanguard",
+      "assetKey": "char_wei_p2_01",
+      "portraitKey": "char_wei_p2_01_portrait",
+      "unlockPhase": 2,
+      "placeholder": true
+    },
+    {
+      "id": "wei_p2_02",
+      "name": "待定・魏10",
+      "faction": "wei",
+      "rarity": "TBD",
+      "role": "vanguard",
+      "assetKey": "char_wei_p2_02",
+      "portraitKey": "char_wei_p2_02_portrait",
+      "unlockPhase": 2,
+      "placeholder": true
+    },
+    {
+      "id": "wei_p2_03",
+      "name": "待定・魏11",
+      "faction": "wei",
+      "rarity": "TBD",
+      "role": "vanguard",
+      "assetKey": "char_wei_p2_03",
+      "portraitKey": "char_wei_p2_03_portrait",
+      "unlockPhase": 2,
+      "placeholder": true
+    },
+    {
+      "id": "wei_p2_04",
+      "name": "待定・魏12",
+      "faction": "wei",
+      "rarity": "TBD",
+      "role": "vanguard",
+      "assetKey": "char_wei_p2_04",
+      "portraitKey": "char_wei_p2_04_portrait",
+      "unlockPhase": 2,
+      "placeholder": true
+    },
+    {
+      "id": "wu_p2_01",
+      "name": "待定・吳9",
+      "faction": "wu",
+      "rarity": "TBD",
+      "role": "vanguard",
+      "assetKey": "char_wu_p2_01",
+      "portraitKey": "char_wu_p2_01_portrait",
+      "unlockPhase": 2,
+      "placeholder": true
+    },
+    {
+      "id": "wu_p2_02",
+      "name": "待定・吳10",
+      "faction": "wu",
+      "rarity": "TBD",
+      "role": "vanguard",
+      "assetKey": "char_wu_p2_02",
+      "portraitKey": "char_wu_p2_02_portrait",
+      "unlockPhase": 2,
+      "placeholder": true
+    },
+    {
+      "id": "wu_p2_03",
+      "name": "待定・吳11",
+      "faction": "wu",
+      "rarity": "TBD",
+      "role": "vanguard",
+      "assetKey": "char_wu_p2_03",
+      "portraitKey": "char_wu_p2_03_portrait",
+      "unlockPhase": 2,
+      "placeholder": true
+    },
+    {
+      "id": "wu_p2_04",
+      "name": "待定・吳12",
+      "faction": "wu",
+      "rarity": "TBD",
+      "role": "vanguard",
+      "assetKey": "char_wu_p2_04",
+      "portraitKey": "char_wu_p2_04_portrait",
+      "unlockPhase": 2,
+      "placeholder": true
+    },
+    {
+      "id": "qun_p2_01",
+      "name": "待定・群9",
+      "faction": "qun",
+      "rarity": "TBD",
+      "role": "vanguard",
+      "assetKey": "char_qun_p2_01",
+      "portraitKey": "char_qun_p2_01_portrait",
+      "unlockPhase": 2,
+      "placeholder": true
+    },
+    {
+      "id": "qun_p2_02",
+      "name": "待定・群10",
+      "faction": "qun",
+      "rarity": "TBD",
+      "role": "vanguard",
+      "assetKey": "char_qun_p2_02",
+      "portraitKey": "char_qun_p2_02_portrait",
+      "unlockPhase": 2,
+      "placeholder": true
+    },
+    {
+      "id": "qun_p2_03",
+      "name": "待定・群11",
+      "faction": "qun",
+      "rarity": "TBD",
+      "role": "vanguard",
+      "assetKey": "char_qun_p2_03",
+      "portraitKey": "char_qun_p2_03_portrait",
+      "unlockPhase": 2,
+      "placeholder": true
+    },
+    {
+      "id": "qun_p2_04",
+      "name": "待定・群12",
+      "faction": "qun",
+      "rarity": "TBD",
+      "role": "vanguard",
+      "assetKey": "char_qun_p2_04",
+      "portraitKey": "char_qun_p2_04_portrait",
+      "unlockPhase": 2,
+      "placeholder": true
     }
   ]
 }

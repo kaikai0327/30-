@@ -1,40 +1,130 @@
-// 升星進化系統（Phase 1 空殼，尚未接入 UI 與存檔）。
-// 規則草案（待 Gemini 數值定稿）：
-//   - 材料 = 同名卡 ×N ＋ 同陣營狗糧 ×M（N、M 依目標星級查表 data/star_rules.json）
-//   - 鎖定（locked: true）的卡不可當材料；出戰中、隊伍中的卡同樣保護
-//   - 升星只改 stars；外觀改由 appearanceStage 旗標決定（例：1~2 星=0、3~4 星=1、5 星=2），
-//     不強制每星換新圖。assetKey 組合規則：`${assetKey}_s${appearanceStage}`，缺圖時退回基礎 assetKey。
-//
-// 卡片實例（存檔中）：{ uid, characterId, stars, level, locked, appearanceStage }
-//
-// 預計回傳：
-//   check(targetUid, materialUids) → { ok, reason?, required: { same, faction }, provided: {...} }
-//   apply(targetUid, materialUids) → { ok, reason?, card }
+// 升星系統（v0.3.0）。規則：data/star_rules.json
+//   1★→2★：同陣營 SR ×1
+//   2★→3★：同名 ×1 ＋ 同陣營 SR ×1
+//   3★→4★：同名 ×1 ＋ 同陣營 SSR ×1
+//   4★→5★：同名 ×2 ＋ 同陣營 SSR ×1（解鎖覺醒外觀 appearanceStage = 1）
+// 防誤吃：鎖定（locked）或上陣中（在 formation 內）的卡一律不可當材料；
+//         「同陣營材料」不收同名卡（同名卡只算同名材料，避免一張卡被算兩次）。
+// 背包格式（存檔）：roster = { cards: [{ uid, heroId, stars, locked, appearanceStage }], nextUid }
 
 export class StarUpSystem {
   /**
-   * @param {{ characters: Array<object>, rules?: object }} deps
+   * @param {{ characters: Array<object>, rules: object }} deps
    */
-  constructor({ characters, rules = null }) {
+  constructor({ characters, rules }) {
     this.byId = new Map(characters.map((c) => [c.id, c]));
     this.rules = rules;
   }
 
-  /** 檢核材料是否合法（同名／同陣營／未鎖定）。 */
-  check(targetUid, materialUids) {
-    void targetUid;
-    void materialUids;
-    return { ok: false, reason: 'not_implemented' };
+  maxStars() {
+    return this.rules.maxStars ?? 5;
   }
 
-  /** 執行升星（之後會回傳更新後的卡片實例）。 */
-  apply(targetUid, materialUids) {
-    return this.check(targetUid, materialUids);
+  stepFor(stars) {
+    return this.rules.steps[String(stars)] || null;
   }
 
-  /** 由星級推算外觀階段；規則未定前一律 0。 */
   appearanceStageFor(stars) {
-    void stars;
-    return 0;
+    let stage = 0;
+    for (let s = 1; s < stars; s++) if (this.stepFor(s)?.awaken) stage = 1;
+    return stage;
+  }
+
+  /** 卡片為何不能當材料；可用回傳 null。 */
+  protectReason(card, { formation = [], targetUid } = {}) {
+    if (card.uid === targetUid) return 'self';
+    if (card.locked) return 'locked';
+    if (formation.includes(card.uid)) return 'in_formation';
+    return null;
+  }
+
+  /**
+   * 檢查能否升星，並自動挑選材料（星數低者優先）。
+   * @param {{cards:Array}} roster
+   * @param {number} targetUid
+   * @param {{ formation?: number[], materialUids?: number[] }} [opts] materialUids 指定材料時只用這些卡
+   * @returns {{ ok:boolean, reason?:string, message:string, missing:Array<object>, plan:{same:number[], faction:number[]}, from?:number, to?:number, awaken?:boolean }}
+   */
+  check(roster, targetUid, opts = {}) {
+    const formation = opts.formation || [];
+    const target = roster.cards.find((c) => c.uid === targetUid);
+    const empty = { same: [], faction: [] };
+    if (!target) return { ok: false, reason: 'no_target', message: '找不到要升星的武將。', missing: [], plan: empty };
+    const hero = this.byId.get(target.heroId);
+    if (!hero) return { ok: false, reason: 'unknown_hero', message: '武將資料不存在。', missing: [], plan: empty };
+    if (target.stars >= this.maxStars())
+      return { ok: false, reason: 'max_stars', message: `${hero.name} 已達 ${this.maxStars()}★ 上限。`, missing: [], plan: empty };
+    const step = this.stepFor(target.stars);
+    if (!step) return { ok: false, reason: 'no_rule', message: '找不到升星規則。', missing: [], plan: empty };
+
+    const ctx = { formation, targetUid };
+    let pool = roster.cards.filter((c) => c.uid !== targetUid);
+    if (opts.materialUids) {
+      const set = new Set(opts.materialUids);
+      pool = pool.filter((c) => set.has(c.uid));
+    }
+    pool.sort((a, b) => a.stars - b.stars || a.uid - b.uid);
+    const used = new Set();
+    const missing = [];
+    const plan = { same: [], faction: [] };
+
+    // 同名材料
+    if (step.same > 0) {
+      const all = pool.filter((c) => c.heroId === target.heroId);
+      const ok = all.filter((c) => !this.protectReason(c, ctx));
+      plan.same = ok.slice(0, step.same).map((c) => c.uid);
+      plan.same.forEach((u) => used.add(u));
+      if (plan.same.length < step.same) {
+        missing.push(this._miss(`同名「${hero.name}」`, step.same, plan.same.length, all, ctx));
+      }
+    }
+    // 同陣營指定稀有度材料（不收同名）
+    for (const req of step.faction || []) {
+      const all = pool.filter((c) => {
+        const h = this.byId.get(c.heroId);
+        return h && !used.has(c.uid) && c.heroId !== target.heroId && h.faction === hero.faction && h.rarity === req.rarity;
+      });
+      const ok = all.filter((c) => !this.protectReason(c, ctx));
+      const pick = ok.slice(0, req.count).map((c) => c.uid);
+      pick.forEach((u) => used.add(u));
+      plan.faction.push(...pick);
+      if (pick.length < req.count) {
+        missing.push(this._miss(`同陣營 ${req.rarity}`, req.count, pick.length, all, ctx));
+      }
+    }
+
+    const base = { from: target.stars, to: target.stars + 1, awaken: !!step.awaken, plan, missing };
+    if (missing.length) {
+      return { ...base, ok: false, reason: 'missing_materials', message: `升星材料不足：${missing.map((m) => m.text).join('；')}` };
+    }
+    return { ...base, ok: true, message: `${hero.name} ${target.stars}★ → ${target.stars + 1}★${step.awaken ? '（解鎖覺醒外觀）' : ''}` };
+  }
+
+  _miss(label, need, have, all, ctx) {
+    const locked = all.filter((c) => this.protectReason(c, ctx) === 'locked').length;
+    const inForm = all.filter((c) => this.protectReason(c, ctx) === 'in_formation').length;
+    const notes = [];
+    if (locked) notes.push(`已鎖定 ${locked} 張`);
+    if (inForm) notes.push(`上陣中 ${inForm} 張`);
+    const text = `${label} 還差 ${need - have} 張${notes.length ? `（${notes.join('、')}，受保護不可使用）` : ''}`;
+    return { label, need, have, locked, inFormation: inForm, text };
+  }
+
+  /** 執行升星：成功才會移除材料並提升星數（原子操作）。 */
+  apply(roster, targetUid, opts = {}) {
+    const res = this.check(roster, targetUid, opts);
+    if (!res.ok) return res;
+    const consumed = new Set([...res.plan.same, ...res.plan.faction]);
+    // 再保險一次：任何受保護卡出現在計畫中就中止
+    for (const c of roster.cards) {
+      if (consumed.has(c.uid) && this.protectReason(c, { formation: opts.formation || [], targetUid })) {
+        return { ...res, ok: false, reason: 'protected', message: '材料中含受保護的卡，已中止。' };
+      }
+    }
+    roster.cards = roster.cards.filter((c) => !consumed.has(c.uid));
+    const target = roster.cards.find((c) => c.uid === targetUid);
+    target.stars += 1;
+    target.appearanceStage = this.appearanceStageFor(target.stars);
+    return { ...res, consumed: [...consumed], card: target };
   }
 }

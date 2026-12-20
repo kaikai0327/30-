@@ -1,0 +1,35 @@
+{
+  "version": "0.3.0",
+  "_comment": "戰場與編隊設定（世界座標 1600x900，對應 16:9 底圖）。",
+  "world": {
+    "w": 1600,
+    "h": 900,
+    "laneTop": 0.3,
+    "laneBottom": 0.95
+  },
+  "wall": {
+    "x": 0.15,
+    "baseHp": 1000
+  },
+  "formation": {
+    "frontX": 0.33,
+    "backX": 0.24,
+    "meleeRoles": [
+      "vanguard",
+      "guard"
+    ]
+  },
+  "team": {
+    "min": 3,
+    "max": 5
+  },
+  "leaderBonus": {
+    "damageMult": 0.1
+  },
+  "starBonusPerStar": 0.1,
+  "speeds": [
+    1,
+    2
+  ],
+  "heroHeight": 128
+}

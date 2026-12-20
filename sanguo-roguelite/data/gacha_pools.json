@@ -1,0 +1,74 @@
+{
+  "version": "0.3.0",
+  "_comment": "機率與保底依 Gemini v0.3；cost、rotation 起始日、featured 名單、返還比例為暫定。小保底：每 N 抽內必出 SSR 以上；大保底：第 N 抽必出 UR；活動池 UR 有 featuredShare 機率為當期 UP，歪了則下一隻 UR 必為 UP。 starterHeroes：新存檔贈送的 SR 武將（確保第一次就能湊滿 3～5 人出陣）。",
+  "currentPhase": 1,
+  "rates": {
+    "UR": 0.03,
+    "SSR": 0.17,
+    "SR": 0.8
+  },
+  "pity": {
+    "ssrEvery": 10,
+    "urAt": 80
+  },
+  "cost": {
+    "single": 160,
+    "ten": 1600
+  },
+  "starterJade": 3200,
+  "rotationRefund": {
+    "jadePerPityPull": 0,
+    "_note": "輪次結束時依累積未出 UR 抽數返還，比例待定（預設 0，只留紀錄）"
+  },
+  "pools": [
+    {
+      "id": "standard",
+      "type": "standard",
+      "name": "常駐招募"
+    },
+    {
+      "id": "event",
+      "type": "event",
+      "name": "限時招募",
+      "featuredShare": 0.5,
+      "rotation": {
+        "start": "2026-12-21",
+        "days": 7,
+        "featured": [
+          [
+            "shu_guanyu"
+          ],
+          [
+            "wei_caocao"
+          ],
+          [
+            "wu_zhouyu"
+          ],
+          [
+            "qun_lvbu"
+          ],
+          [
+            "shu_zhaoyun"
+          ],
+          [
+            "wei_simayi"
+          ],
+          [
+            "wu_sunshangxiang"
+          ],
+          [
+            "qun_zhangjiao"
+          ]
+        ]
+      }
+    }
+  ],
+  "starterHeroes": [
+    "shu_fazheng",
+    "shu_weiyan",
+    "wei_xuhuang",
+    "wei_lejin",
+    "wu_lusu",
+    "qun_yanliang"
+  ]
+}

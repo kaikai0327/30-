@@ -1,6 +1,14 @@
-# 三國・割草錄（Phase 1 原型）
+# 三國・割草錄（v0.3.0 左守右攻）
 
-俯視 2.5D 三國割草肉鴿的可執行骨架。純 HTML + ES Modules，免建置、免安裝套件。
+三國題材「多將守線 × 割草肉鴿」。純 HTML + ES Modules，免建置、免安裝套件。
+
+v0.3.0 依 Gemini 指令包重構：
+- **左守右攻**：3～5 名武將（含 1 名主帥）固定站在左側 20～35%，面向右方自動攻擊；最左側防線有總血量，敵潮從右側推進。防線歸零即敗北，撐過時限或擊破敵軍主將即勝利。
+- **48 位武將**：四陣營各 12 位；已交付 32 位（`unlockPhase: 1`），第 2 批 16 位為預留欄位（`placeholder: true`，不進卡池、缺圖走 fallback）。
+- **羈絆**：同陣營 2／3／4 人累進生效（`data/bonds.json`），3 人啟動陣營光環。
+- **招募**：常駐池＋7 天輪替活動池，UR 3%／SSR 17%／SR 80%，小保底（每 10 抽）、大保底（第 80 抽）、活動池歪了下次必 UP、輪替返還紀錄（`data/gacha_pools.json`）。
+- **升星**：1★～5★ 材料表（`data/star_rules.json`），5★ 解鎖覺醒外觀旗標；鎖定或上陣中的卡不可當材料，缺料時明確列出原因。
+- **存檔**：localStorage（`src/core/saveStore.js`），預留雲端同步介面（`cloud.push/pull`）。
 
 ## 本機預覽
 
@@ -14,7 +22,8 @@ python3 -m http.server 8080      # 或：npx serve .
 
 手機測試：電腦與手機同一個 Wi‑Fi，手機開 `http://<電腦IP>:8080`。
 
-操作：WASD／方向鍵移動，手機按住畫面拖曳為搖桿，攻擊全自動；三選一可按 1/2/3。
+操作：標題 →「出征」編隊（點武將加入／移除、可設主帥）→ 選戰場 → 出陣。
+戰鬥中武將自動攻擊；右側面板可切「倍速 x2」與「自動放招」；關閉自動放招時點底部頭像（或按 1～5）手動施放。三選一可按 1/2/3。快捷鍵：F 倍速、A 自動放招。
 
 ## 接 GPT 圖檔
 
@@ -49,35 +58,51 @@ index.html               入口
 styles/main.css          國風彩墨樣式
 assets/manifest.json     資產登記＋fallback 設定（顏色、尺寸、錨點）
 data/                    純資料（可整表替換，不必改程式）
-  characters.json        24 位武將骨架
-  roles.json             五職能基礎數值與自動技能
-  factions.json          陣營（羈絆欄位預留）
-  enemies.json           敵兵
-  stages.json            戰場、生成曲線、精英時間
-  draft_cards.json       兵法／錦囊三選一詞條
+  characters.json        48 位武將（32 位已交付＋16 位預留）、稀有度倍率、unlockPhase
+  roles.json             五職能數值與由左向右的自動技能
+  factions.json          陣營
+  bonds.json             陣營羈絆（2/3/4 同）與光環
+  battle.json            戰場尺寸、防線、陣型、隊伍人數
+  enemies.json           敵兵與敵軍主將
+  stages.json            戰場、生成曲線、精英與主將時間、防線血量
+  draft_cards.json       兵法／錦囊三選一（守線版）
+  gacha_pools.json       招募機率、保底、輪替活動池、新手贈送
+  star_rules.json        升星材料表
 src/core/
   assetLoader.js         讀 manifest、缺圖降級、載入報表
   gameLoop.js            狀態機＋固定步長主迴圈（re-export Pool）
   pool.js                物件池
-  input.js               鍵盤＋觸控搖桿
+  saveStore.js           存檔（localStorage＋雲端介面）
 src/systems/
-  combatSystem.js        割草戰鬥（移動、自動攻擊、敵潮、碰撞、跳字、特效）
+  combatSystem.js        左守右攻戰鬥（陣型、防線、敵潮、攔截、技能、倍速、自動放招）
+  bondSystem.js          羈絆計算、武將數值（稀有度×星級×主帥）
   draftSystem.js         三選一抽選與套用
-  gachaSystem.js         抽卡（空殼／介面）
-  starUpSystem.js        升星（空殼／介面）
+  gachaSystem.js         招募（機率、保底、輪替）
+  starUpSystem.js        升星（材料檢核、鎖定／上陣保護）
 src/ui/
-  screens.js             標題、選將、三選一、結算
+  screens.js             標題、編隊、招募、武將／升星、三選一、結算
+  battleHud.js           戰鬥底部武將列＋倍速／自動放招面板
   assetBadge.js          左上角缺圖提示
 src/main.js              組裝與狀態註冊
 tools/validate_assets.mjs 缺圖清單（Node）
+tools/import_gpt_assets.py GPT 原圖匯入（去背、轉 WebP、合併 manifest）
+tools/pack_release.py    打包（單檔 ≤ 30MB，超過自動分割 part1～3）
 ```
 
-狀態機：`title → stage_select → battle ⇄ levelup_draft → result`（`result` 可回 `stage_select` 或 `title`）。
+狀態機：`title → formation → battle ⇄ levelup_draft → result`；`title ⇄ gacha`、`title ⇄ roster`。
+
+## 打包（單檔 30MB 上限）
+
+```bash
+python3 tools/pack_release.py          # 輸出 dist/sanguo-roguelite-v<版本>.zip
+```
+
+超過 30MB 時自動拆成 `part1`～`part3`（每個都是可獨立解壓的 zip，保留原始路徑），並產生 `release_index.json`（每個 part 的檔案、大小、SHA-256）。全部解壓到同一資料夾即可還原，`manifest.json` 路徑不需修改；任何單一素材本身超過上限會直接報錯。
 
 ## 效能護欄
 
-- 敵人／投射物／寶珠／跳字／特效全走物件池，上限見 `combatSystem.js` 的 `CAPS`（敵人 450）
+- 敵人／投射物／跳字／特效全走物件池，上限見 `combatSystem.js` 的 `CAPS`（敵人 450）
 - 空間雜湊格做碰撞；畫面外不繪製；大圖自動預縮快取；DPR 上限 2
-- 寶珠滿額時合併經驗，不遺失
+- 戰場固定 1600×900 世界座標，依畫面等比縮放；直式手機只顯示左側 900 寬（防線＋前線），矮螢幕自動切精簡 HUD
 
-除錯：瀏覽器 console 輸入 `__game` 可看 `report`（缺圖報表）、`combat`、`sm`（狀態機）。
+除錯：瀏覽器 console 輸入 `__game` 可看 `report`（缺圖報表）、`combat`、`sm`（狀態機）、`store`（存檔）、`gacha`、`starUp`。清除存檔：`__game.store.reset()` 後重新整理。

@@ -1,9 +1,62 @@
 {
-  "version": "0.1.0",
+  "version": "0.3.0",
+  "_comment": "座標單位為 1600x900 戰場像素。attackInterval：攔截武將或攻城時每次出手間隔（秒）。 v0.3.0 首輪平衡（自動模擬）：SR×3 偏難、SR×5 可穩過第一關、最難關卡 SR×5 勝負參半、UR×5 穩過。",
   "enemies": {
-    "grunt":  { "name": "黃巾兵", "assetKey": "enemy_grunt",  "hp": 14,  "speed": 70,  "damage": 8,  "radius": 14, "xp": 1 },
-    "runner": { "name": "輕騎",   "assetKey": "enemy_runner", "hp": 9,   "speed": 118, "damage": 6,  "radius": 13, "xp": 1 },
-    "brute":  { "name": "力士",   "assetKey": "enemy_brute",  "hp": 60,  "speed": 52,  "damage": 14, "radius": 22, "xp": 4, "showHp": true },
-    "elite":  { "name": "精英將", "assetKey": "enemy_elite",  "hp": 420, "speed": 64,  "damage": 20, "radius": 30, "xp": 20, "showHp": true, "elite": true }
+    "grunt": {
+      "name": "黃巾兵",
+      "assetKey": "enemy_grunt",
+      "hp": 40,
+      "speed": 60,
+      "damage": 8,
+      "radius": 18,
+      "xp": 1,
+      "attackInterval": 1.0
+    },
+    "runner": {
+      "name": "輕騎",
+      "assetKey": "enemy_runner",
+      "hp": 25,
+      "speed": 109,
+      "damage": 6,
+      "radius": 16,
+      "xp": 1,
+      "attackInterval": 0.8
+    },
+    "brute": {
+      "name": "力士",
+      "assetKey": "enemy_brute",
+      "hp": 175,
+      "speed": 42,
+      "damage": 18,
+      "radius": 26,
+      "xp": 4,
+      "attackInterval": 1.4,
+      "showHp": true
+    },
+    "elite": {
+      "name": "精英將",
+      "assetKey": "enemy_elite",
+      "hp": 1200,
+      "speed": 49,
+      "damage": 30,
+      "radius": 34,
+      "xp": 20,
+      "attackInterval": 1.2,
+      "showHp": true,
+      "elite": true
+    },
+    "boss": {
+      "name": "敵軍主將",
+      "assetKey": "enemy_boss",
+      "hp": 3900,
+      "speed": 24,
+      "damage": 60,
+      "radius": 48,
+      "xp": 60,
+      "attackInterval": 1.5,
+      "showHp": true,
+      "elite": true,
+      "boss": true
+    }
   }
 }

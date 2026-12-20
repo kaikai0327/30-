@@ -1,42 +1,26 @@
-// 俯視 2.5D 割草戰鬥原型。
-// - 移動：WASD／方向鍵／觸控搖桿（Input）
-// - 自動攻擊：普攻投射物（冷卻）＋職能自動技能（冷卻）
-// - 敵潮：依 stages.json 的生成率與波次權重，精英定時登場
-// - 碰撞：空間雜湊格（SpatialHash）避免 O(n²)
-// - 效能：所有動態物件走 Pool，且有同時存活上限；畫面外不繪製
-// - 2.5D：依 y 排序繪製＋腳底橢圓陰影
-// 本系統不直接切換遊戲狀態，只透過 pendingLevelUps / outcome 讓 main.js 的狀態機讀取。
+// 左守右攻・守線戰鬥（v0.3.0）。
+// - 戰場：固定 1600×900 世界座標，對應 16:9 底圖；可走區為 laneTop～laneBottom
+// - 我方：3～5 名武將固定站在左側 20～35%（近戰職能在前排、遠程在後排），面向右方，不可移動
+// - 防線：最左側城柵，有總血量；敵人碰到防線會持續攻城，血量歸零即敗北
+// - 敵軍：從右側生成、向左推進；碰到我方武將會被攔下近身交戰
+// - 勝利：撐過關卡時間，或擊破敵軍主將（boss）
+// - 攻擊：各武將自動普攻（由左往右的投射物）＋職能技能（自動放招，或關閉後點底部頭像手動施放）
+// - 速度：x1／x2（以多次子步進實現，數值穩定）
+// - 效能：所有動態物件走 Pool 並有上限；碰撞用空間雜湊
+// 本系統不切換遊戲狀態，只透過 pendingLevelUps / outcome 讓 main.js 的狀態機讀取。
 
 import { Pool } from '../core/pool.js';
+import { TEAM_BASE, buildHeroStats, computeBonds } from './bondSystem.js';
 
 const TAU = Math.PI * 2;
 const FONT = '"Noto Serif TC","Songti TC","PMingLiU","MingLiU",serif';
 
-export const CAPS = Object.freeze({ enemies: 450, projectiles: 320, gems: 380, texts: 140, vfx: 90 });
+export const CAPS = Object.freeze({ enemies: 450, projectiles: 360, texts: 140, vfx: 110 });
+export const HUD_RESERVE = Object.freeze({ top: 46, bottom: 112 });
+/** 矮螢幕（手機橫放）使用精簡 HUD，留更多高度給戰場；需與 main.css 的 max-height 媒體查詢一致。 */
+export const HUD_RESERVE_COMPACT = Object.freeze({ top: 30, bottom: 76, maxHeight: 520 });
 
-/** 基礎數值；roles.json 的 stats 會覆蓋，draft 詞條也是改這些欄位。 */
-export const BASE_STATS = Object.freeze({
-  maxHp: 100,
-  moveSpeed: 170,
-  damage: 10,
-  damageMult: 1,
-  boltCooldown: 0.75,
-  attackIntervalMult: 1,
-  boltSpeed: 460,
-  boltSize: 9,
-  boltRange: 430,
-  projectileCount: 1,
-  pierce: 0,
-  areaScale: 1,
-  skillCooldownMult: 1,
-  critChance: 0.08,
-  critMult: 1.8,
-  pickupRadius: 90,
-  regen: 0,
-  armor: 0,
-});
-
-const xpForLevel = (lv) => Math.round(5 + lv * 4 + Math.pow(lv, 1.5));
+const xpForLevel = (lv) => Math.round(6 + lv * 5 + Math.pow(lv, 1.6));
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 class SpatialHash {
@@ -75,16 +59,14 @@ class SpatialHash {
 }
 
 function resetEnemy(e) {
-  e.id = 0; e.type = ''; e.def = null; e.x = 0; e.y = 0; e.r = 14; e.hp = 1; e.maxHp = 1;
+  e.id = 0; e.type = ''; e.def = null; e.x = 0; e.y = 0; e.r = 18; e.hp = 1; e.maxHp = 1;
   e.speed = 0; e.dmg = 0; e.xp = 1; e.kx = 0; e.ky = 0; e.flash = 0; e.dead = false; e.bob = 0;
+  e.atkT = 0; e.state = 'march'; e.blocker = null;
 }
 function resetProjectile(p) {
   p.x = 0; p.y = 0; p.vx = 0; p.vy = 0; p.ang = 0; p.size = 8; p.damage = 0; p.pierce = 0;
-  p.life = 0; p.dead = false; p.vfx = 'bolt_ink';
+  p.life = 0; p.dead = false; p.vfx = 'bolt_ink'; p.canSplit = false; p.knock = 40; p.owner = null;
   if (p.hits) p.hits.length = 0; else p.hits = [];
-}
-function resetGem(g) {
-  g.x = 0; g.y = 0; g.value = 1; g.magnet = false; g.dead = false; g.speed = 0;
 }
 function resetText(t) {
   t.x = 0; t.y = 0; t.vy = 0; t.t = 0; t.life = 0.7; t.text = ''; t.kind = 'normal'; t.dead = false;
@@ -95,18 +77,18 @@ function resetVfx(v) {
 
 export class CombatSystem {
   /**
-   * @param {{ assets: import('../core/assetLoader.js').AssetLoader, input: import('../core/input.js').Input,
-   *           data: { roles: object, enemies: object, rarityScale: object } }} deps
+   * @param {{ assets: import('../core/assetLoader.js').AssetLoader,
+   *           data: { roles: object, enemies: object, rarityScale: object, battle: object, bonds: object } }} deps
    */
-  constructor({ assets, input, data }) {
+  constructor({ assets, data }) {
     this.assets = assets;
-    this.input = input;
     this.data = data;
-    this.view = { w: 800, h: 600, zoom: 1 };
+    const wd = data.battle.world;
+    this.world = { w: wd.w, h: wd.h, laneTop: wd.h * wd.laneTop, laneBottom: wd.h * wd.laneBottom };
+    this.view = { w: 800, h: 600, zoom: 1, ox: 0, oy: 0, visW: wd.w };
 
     this.enemies = new Pool(() => ({}), resetEnemy, { initial: 150, max: CAPS.enemies });
     this.projectiles = new Pool(() => ({}), resetProjectile, { initial: 80, max: CAPS.projectiles });
-    this.gems = new Pool(() => ({}), resetGem, { initial: 120, max: CAPS.gems });
     this.texts = new Pool(() => ({}), resetText, { initial: 40, max: CAPS.texts });
     this.vfx = new Pool(() => ({}), resetVfx, { initial: 30, max: CAPS.vfx });
 
@@ -116,140 +98,247 @@ export class CombatSystem {
     this._patternCache = new WeakMap();
     this._uid = 1;
 
-    this.cam = { x: 0, y: 0 };
     this.shakeState = { t: 0, dur: 0, mag: 0, x: 0, y: 0 };
-    this.player = null;
+    this.heroes = [];
+    this.wall = null;
+    this.mods = { ...TEAM_BASE };
+    this.bonds = null;
     this.stage = null;
     this.time = 0;
     this.outcome = null;
+    this.outcomeReason = '';
     this.pendingLevelUps = 0;
+    this.level = 1;
+    this.xp = 0;
+    this.xpNext = xpForLevel(1);
+    this.kills = 0;
+    this.damageDealt = 0;
     this.spawnAcc = 0;
     this.eliteIdx = 0;
+    this.boss = null;
+    this.bossSpawned = false;
     this.banner = null;
-    this.arena = null;
+    this.speed = 1;
+    this.autoCast = true;
   }
 
+  // ---- 版面 ---------------------------------------------------------------
+
+  /** 依畫面大小把 1600×900 世界放進「頂部 HUD 與底部武將列之間」。直式畫面只顯示左側（防線＋前線）。 */
   setView(w, h) {
-    this.view.w = w;
-    this.view.h = h;
-    this.view.zoom = clamp(Math.min(w, h) / 720, 0.62, 1.1);
+    const v = this.view;
+    v.w = w;
+    v.h = h;
+    const W = this.world.w;
+    const H = this.world.h;
+    const rs = h <= HUD_RESERVE_COMPACT.maxHeight ? HUD_RESERVE_COMPACT : HUD_RESERVE;
+    const top = rs.top;
+    const availH = Math.max(120, h - top - rs.bottom);
+    const aspect = w / availH;
+    v.visW = clamp(H * aspect, 900, W);
+    v.zoom = Math.min(w / v.visW, availH / H);
+    v.ox = v.visW >= W ? (w - W * v.zoom) / 2 : 0;
+    v.oy = top + (availH - H * v.zoom) / 2;
   }
 
-  // ---- 固定構圖戰場（manifest bg.mode = "fixed"） -----------------------------
-
-  /** 底圖為固定構圖時，戰場是有邊界的競技場；缺圖或非 fixed 時回傳 null（無限拼接地面）。 */
-  _arenaFor(stage) {
-    const rec = this.assets.get('bg', stage.bgKey);
-    if (!rec.ok || rec.entry.mode !== 'fixed') return null;
-    const scale = rec.entry.arenaScale || 1.6;
-    const W = rec.nw * scale;
-    const H = rec.nh * scale;
-    return { rec, W, H, x0: -W / 2, x1: W / 2, y0: -H / 2, y1: H / 2, walkTop: -H / 2 + H * (rec.entry.walkTop || 0) };
-  }
-
-  _clampToArena(o, r) {
-    const a = this.arena;
-    if (!a) return;
-    o.x = clamp(o.x, a.x0 + r, a.x1 - r);
-    o.y = clamp(o.y, a.walkTop + r * 0.5, a.y1 - r * 0.5);
-  }
-
-  _clampCamera() {
-    const a = this.arena;
-    if (!a) return;
-    const hw = this.view.w / 2 / this.view.zoom;
-    const hh = this.view.h / 2 / this.view.zoom;
-    this.cam.x = a.W <= hw * 2 ? 0 : clamp(this.cam.x, a.x0 + hw, a.x1 - hw);
-    this.cam.y = a.H <= hh * 2 ? 0 : clamp(this.cam.y, a.y0 + hh, a.y1 - hh);
+  /** 螢幕座標 → 世界座標（測試／點擊用）。 */
+  toWorld(sx, sy) {
+    const v = this.view;
+    return { x: (sx - v.ox) / v.zoom, y: (sy - v.oy) / v.zoom };
   }
 
   // ---- 開局 ---------------------------------------------------------------
 
-  startRun({ hero, stage }) {
-    const roles = this.data.roles;
-    const role = roles[hero.role] || Object.values(roles)[0];
-    const scale = this.data.rarityScale?.[hero.rarity] ?? 1;
-    const stats = { ...BASE_STATS, ...(role.stats || {}) };
-    stats.maxHp = Math.round(stats.maxHp * scale);
-    stats.damage *= scale;
-
-    this.player = {
-      x: 0, y: 0, r: 18, hp: stats.maxHp, invuln: 0, facing: 1, moving: false, walkT: 0,
-      stats, hero, role, skill: role.skill,
-      level: 1, xp: 0, xpNext: xpForLevel(1), kills: 0, damageDealt: 0,
-      boltTimer: 0.3, skillTimer: role.skill.cooldown * 0.5,
-    };
-    this.stage = stage;
-    this.arena = this._arenaFor(stage);
-    if (this.arena) {
-      // 左守右攻構圖：我方從左側布陣區出發
-      this.player.x = this.arena.x0 + this.arena.W * 0.3;
-      this.player.y = (this.arena.walkTop + this.arena.y1) / 2;
-    }
-    this.time = 0;
-    this.outcome = null;
-    this.pendingLevelUps = 0;
-    this.spawnAcc = 0;
-    this.eliteIdx = 0;
-    this.cam.x = this.player.x;
-    this.cam.y = this.player.y;
-    this._clampCamera();
-    this.shakeState.t = this.shakeState.dur = 0;
-    this.banner = { text: stage.name, t: 0, life: 2.2 };
+  /**
+   * @param {{ team: Array<{card:object, hero:object}>, leaderUid?: number, stage: object }} o
+   */
+  startRun({ team, leaderUid, stage }) {
+    const { battle, roles, rarityScale, bonds } = this.data;
     this.enemies.releaseAll();
     this.projectiles.releaseAll();
-    this.gems.releaseAll();
     this.texts.releaseAll();
     this.vfx.releaseAll();
+
+    this.stage = stage;
+    this.time = 0;
+    this.outcome = null;
+    this.outcomeReason = '';
+    this.pendingLevelUps = 0;
+    this.level = 1;
+    this.xp = 0;
+    this.xpNext = xpForLevel(1);
+    this.kills = 0;
+    this.damageDealt = 0;
+    this.spawnAcc = 0;
+    this.eliteIdx = 0;
+    this.boss = null;
+    this.bossSpawned = false;
+    this.banner = { text: `${stage.name}・守住防線！`, t: 0, life: 2.2 };
+
+    this.bonds = computeBonds(
+      team.map((m) => m.hero),
+      bonds,
+    );
+    this.mods = { ...this.bonds.mods };
+
+    // 陣型：近戰職能在前排，其餘在後排；各排平均分配可走區高度
+    const W = this.world.w;
+    const melee = new Set(battle.formation.meleeRoles || []);
+    const front = [];
+    const back = [];
+    const leader = leaderUid ?? team[0]?.card.uid;
+    this.heroes = team.map((m, i) => {
+      const role = roles[m.hero.role];
+      const isLeader = m.card.uid === leader;
+      const stats = buildHeroStats({ card: m.card, hero: m.hero, role, rarityScale, battle, isLeader });
+      const h = {
+        idx: i,
+        uid: m.card.uid,
+        card: m.card,
+        hero: m.hero,
+        role,
+        skill: role?.skill || { type: 'none', name: '—', cooldown: 99 },
+        stats,
+        isLeader,
+        x: 0,
+        y: 0,
+        r: 34,
+        hp: stats.maxHp,
+        boltT: 0.2 + i * 0.13,
+        skillT: (role?.skill?.cooldown || 5) * (0.35 + i * 0.08),
+        rest: 0,
+        flash: 0,
+        castFx: 0,
+        damageDealt: 0,
+        casts: 0,
+      };
+      (melee.has(m.hero.role) ? front : back).push(h);
+      return h;
+    });
+    if (!front.length || !back.length) {
+      // 全近戰或全遠程：拆成兩排避免擠在同一列
+      const all = [...front, ...back];
+      front.length = 0;
+      back.length = 0;
+      all.forEach((h, i) => (i % 2 === 0 ? front : back).push(h));
+    }
+    const place = (arr, x) => {
+      const { laneTop, laneBottom } = this.world;
+      const span = laneBottom - laneTop;
+      arr.forEach((h, i) => {
+        h.x = x;
+        h.y = laneTop + ((i + 0.5) / arr.length) * span;
+      });
+    };
+    place(front, W * battle.formation.frontX);
+    place(back, W * battle.formation.backX);
+
+    const baseWall = stage.wallHp ?? battle.wall.baseHp;
+    this.wall = {
+      x: W * battle.wall.x,
+      baseMax: baseWall,
+      maxHp: Math.round(baseWall * this.mods.wallMaxHpMult),
+      hp: 0,
+      flash: 0,
+      dmgTaken: 0,
+    };
+    this.wall.hp = this.wall.maxHp;
+  }
+
+  setSpeed(n) {
+    this.speed = n >= 2 ? 2 : 1;
+    return this.speed;
+  }
+
+  setAutoCast(on) {
+    this.autoCast = !!on;
+    return this.autoCast;
+  }
+
+  // ---- 局內兵法錦囊（DraftSystem.apply 的目標介面） ------------------------
+
+  get stats() {
+    return this.mods;
+  }
+
+  applyInstant(op, value) {
+    if (op === 'wallHealPct') {
+      const add = this.wall.maxHp * value;
+      this.wall.hp = Math.min(this.wall.maxHp, this.wall.hp + add);
+      this._addText(this.wall.x + 30, this.world.laneTop + 40, `+${Math.round(add)}`, 'heal');
+    } else if (op === 'healTeamPct') {
+      for (const h of this.heroes) {
+        h.hp = Math.min(h.stats.maxHp, h.hp + h.stats.maxHp * value);
+        if (h.rest > 0 && h.hp >= h.stats.maxHp * 0.5) h.rest = 0;
+      }
+    }
+  }
+
+  onStatsChanged(stat) {
+    if (stat === 'wallMaxHpMult') {
+      const next = Math.round(this.wall.baseMax * this.mods.wallMaxHpMult);
+      this.wall.hp += Math.max(0, next - this.wall.maxHp);
+      this.wall.maxHp = next;
+    }
   }
 
   // ---- 更新 ---------------------------------------------------------------
 
   update(dt) {
-    const p = this.player;
-    if (!p || this.outcome) return;
-    const s = p.stats;
+    if (!this.stage || this.outcome) return;
+    for (let i = 0; i < this.speed && !this.outcome; i++) this._step(dt);
+    this._updateShake(dt);
+  }
+
+  _step(dt) {
     this.time += dt;
-
-    const mv = this.input.getMove();
-    p.moving = mv.x !== 0 || mv.y !== 0;
-    p.x += mv.x * s.moveSpeed * dt;
-    p.y += mv.y * s.moveSpeed * dt;
-    this._clampToArena(p, p.r);
-    if (mv.x) p.facing = mv.x > 0 ? 1 : -1;
-    if (p.moving) p.walkT += dt;
-    p.invuln = Math.max(0, p.invuln - dt);
-    if (s.regen > 0 && p.hp > 0) p.hp = Math.min(s.maxHp, p.hp + s.regen * dt);
-
     this._updateSpawning(dt);
 
     this.grid.clear();
     const ea = this.enemies.active;
-    for (let i = 0; i < ea.length; i++) this.grid.insert(ea[i]);
+    for (let i = 0; i < ea.length; i++) if (!ea[i].dead) this.grid.insert(ea[i]);
 
+    this._updateHeroes(dt);
     this._updateEnemies(dt);
-    this._updateWeapons(dt);
     this._updateProjectiles(dt);
-    this._updateGems(dt);
     this._updateFx(dt);
     this.enemies.sweep((e) => e.dead);
+    if (this.wall.flash > 0) this.wall.flash -= dt;
 
-    const k = 1 - Math.pow(0.0005, dt);
-    this.cam.x += (p.x - this.cam.x) * k;
-    this.cam.y += (p.y - this.cam.y) * k;
-    this._clampCamera();
-    this._updateShake(dt);
     if (this.banner) {
       this.banner.t += dt;
       if (this.banner.t >= this.banner.life) this.banner = null;
     }
 
-    if (p.hp <= 0) {
-      p.hp = 0;
+    while (this.xp >= this.xpNext) {
+      this.xp -= this.xpNext;
+      this.level++;
+      this.xpNext = xpForLevel(this.level);
+      this.pendingLevelUps++;
+      for (const h of this.heroes) this._addVfx('levelup_glow', h.x, h.y - 50, 0.6, 40, 150, 0.8);
+    }
+
+    if (this.wall.hp <= 0) {
+      this.wall.hp = 0;
       this.outcome = 'defeat';
+      this.outcomeReason = '防線失守';
+    } else if (this.boss && this.boss.dead) {
+      this.outcome = 'victory';
+      this.outcomeReason = '擊破敵軍主將';
     } else if (this.time >= this.stage.duration) {
       this.outcome = 'victory';
+      this.outcomeReason = '堅守至時限';
     }
+  }
+
+  /** 目前波次（1 起算）與總波數；主將登場後顯示主將波。 */
+  waveInfo() {
+    const waves = this.stage?.waves || [];
+    let idx = 0;
+    for (let i = 0; i < waves.length; i++) if (this.time >= waves[i].from) idx = i;
+    const total = waves.length + (this.stage?.bossAt != null ? 1 : 0);
+    if (this.bossSpawned) return { index: total, total, boss: true };
+    return { index: idx + 1, total, boss: false };
   }
 
   _updateSpawning(dt) {
@@ -264,6 +353,12 @@ export class CombatSystem {
     while (this.eliteIdx < elites.length && this.time >= elites[this.eliteIdx]) {
       this.eliteIdx++;
       if (this._spawnEnemy('elite')) this.banner = { text: '精英來襲！', t: 0, life: 1.6 };
+    }
+    if (!this.bossSpawned && this.stage.bossAt != null && this.time >= this.stage.bossAt) {
+      this.bossSpawned = true;
+      this.boss = this._spawnEnemy('boss', this.world.laneTop + (this.world.laneBottom - this.world.laneTop) / 2);
+      this.banner = { text: '敵軍主將來襲！擊破即勝', t: 0, life: 2.2 };
+      this._shake(6, 0.4);
     }
   }
 
@@ -281,307 +376,392 @@ export class CombatSystem {
     return Object.keys(wave.types)[0];
   }
 
-  _spawnEnemy(typeId) {
+  /** 從右側（畫面可見區右緣外）生成。 */
+  _spawnEnemy(typeId, y) {
     const def = this.data.enemies[typeId];
     if (!def) return null;
     const e = this.enemies.acquire();
     if (!e) return null; // 已達上限：不再生成（效能護欄）
-    const p = this.player;
-    const ang = Math.random() * TAU;
-    const dist = Math.hypot(this.view.w, this.view.h) / (2 * this.view.zoom) + 60;
+    const { laneTop, laneBottom } = this.world;
     const hpScale = 1 + (this.stage.spawn.hpGrowthPerMin || 0) * (this.time / 60);
     e.id = this._uid++;
     e.type = typeId;
     e.def = def;
-    e.x = p.x + Math.cos(ang) * dist;
-    e.y = p.y + Math.sin(ang) * dist;
     e.r = def.radius;
-    this._clampToArena(e, e.r);
-    e.maxHp = e.hp = Math.round(def.hp * hpScale);
+    e.x = this.spawnX() + Math.random() * 60;
+    e.y = y ?? laneTop + e.r + Math.random() * (laneBottom - laneTop - e.r * 2);
+    e.maxHp = e.hp = Math.round(def.hp * (def.boss ? 1 : hpScale));
     e.speed = def.speed * (0.9 + Math.random() * 0.2);
     e.dmg = def.damage;
     e.xp = def.xp;
     e.bob = Math.random() * TAU;
+    e.atkT = def.attackInterval ?? 1;
     return e;
   }
 
-  _updateEnemies(dt) {
-    const p = this.player;
-    const ea = this.enemies.active;
-    const near = this._near;
-    const decay = Math.exp(-8 * dt);
-    const farLimit = (Math.hypot(this.view.w, this.view.h) / this.view.zoom) * 1.2;
-    for (let i = 0; i < ea.length; i++) {
-      const e = ea[i];
-      if (e.dead) continue;
-      let dx = p.x - e.x;
-      let dy = p.y - e.y;
-      const d = Math.hypot(dx, dy) || 1;
-      // 落後太遠的敵人繞回玩家附近，維持壓力且不浪費上限
-      if (d > farLimit) {
-        const ang = Math.random() * TAU;
-        const r = Math.hypot(this.view.w, this.view.h) / (2 * this.view.zoom) + 60;
-        e.x = p.x + Math.cos(ang) * r;
-        e.y = p.y + Math.sin(ang) * r;
-        this._clampToArena(e, e.r);
+  spawnX() {
+    return Math.min(this.world.w, this.view.visW) + 40;
+  }
+
+  _updateHeroes(dt) {
+    const m = this.mods;
+    for (const h of this.heroes) {
+      if (h.flash > 0) h.flash -= dt;
+      if (h.castFx > 0) h.castFx -= dt;
+      if (h.rest > 0) {
+        // 調息中：不攻擊、不擋敵，緩慢回血
+        h.rest -= dt;
+        h.hp = Math.min(h.stats.maxHp, h.hp + h.stats.maxHp * 0.06 * dt);
+        if (h.rest <= 0) {
+          h.rest = 0;
+          h.hp = Math.max(h.hp, h.stats.maxHp * 0.5);
+          this._addText(h.x, h.y - 120, '歸陣', 'heal');
+        }
         continue;
       }
-      dx /= d;
-      dy /= d;
-      // 簡易分離，避免全部疊成一點
-      let sx = 0;
-      let sy = 0;
-      this.grid.query(e.x, e.y, e.r * 2, near);
-      let checked = 0;
-      for (let j = 0; j < near.length && checked < 10; j++) {
-        const o = near[j];
-        if (o === e || o.dead) continue;
-        checked++;
-        const ox = e.x - o.x;
-        const oy = e.y - o.y;
-        const dd = ox * ox + oy * oy;
-        const rr = (e.r + o.r) * 0.9;
-        if (dd < rr * rr && dd > 0.0001) {
-          const dl = Math.sqrt(dd);
-          const push = (rr - dl) / rr;
-          sx += (ox / dl) * push;
-          sy += (oy / dl) * push;
+      if (m.heroRegenPct > 0) h.hp = Math.min(h.stats.maxHp, h.hp + h.stats.maxHp * m.heroRegenPct * dt);
+
+      // 普攻
+      h.boltT -= dt;
+      if (h.boltT <= 0) {
+        const target = this._pickTarget(h);
+        if (target) {
+          h.boltT = h.stats.boltCooldown * m.attackIntervalMult;
+          this._fireBolts(h, target);
+        } else {
+          h.boltT = 0.1;
         }
       }
-      e.x += (dx * e.speed + sx * 120 + e.kx) * dt;
-      e.y += (dy * e.speed + sy * 120 + e.ky) * dt;
-      this._clampToArena(e, e.r);
-      e.kx *= decay;
-      e.ky *= decay;
-      e.bob += dt * 8;
-      if (e.flash > 0) e.flash -= dt;
-      if (d < e.r + p.r && p.invuln <= 0) this._hurtPlayer(e.dmg);
-    }
-  }
 
-  _hurtPlayer(dmg) {
-    const p = this.player;
-    const taken = Math.max(1, Math.round(dmg - p.stats.armor));
-    p.hp -= taken;
-    p.invuln = 0.6;
-    this._shake(6, 0.25);
-    this._addText(p.x, p.y - 46, `-${taken}`, 'hurt');
-  }
-
-  _updateWeapons(dt) {
-    const p = this.player;
-    const s = p.stats;
-    p.boltTimer -= dt;
-    if (p.boltTimer <= 0) {
-      const target = this._nearestEnemy(p.x, p.y, s.boltRange);
-      if (target) {
-        const base = Math.atan2(target.y - p.y, target.x - p.x);
-        const n = Math.max(1, Math.round(s.projectileCount));
-        const spread = 0.16;
-        const dmg = s.damage * s.damageMult;
-        for (let i = 0; i < n; i++) {
-          this._spawnProjectile(p.x, p.y - 16, base + (i - (n - 1) / 2) * spread, dmg, s.pierce);
-        }
-        p.boltTimer = s.boltCooldown * s.attackIntervalMult;
-      } else {
-        p.boltTimer = 0.1;
+      // 技能
+      if (h.skillT > 0) h.skillT -= dt;
+      if (h.skillT <= 0) {
+        h.skillT = 0;
+        if (this.autoCast && this._skillWorthCasting(h)) this._castSkill(h);
       }
     }
-    p.skillTimer -= dt;
-    if (p.skillTimer <= 0) {
-      const used = this._castSkill();
-      p.skillTimer = used ? p.skill.cooldown * s.skillCooldownMult : 0.25;
-    }
   }
 
-  _nearestEnemy(x, y, range) {
-    let best = null;
-    let bd = range * range;
+  skillCooldown(h) {
+    return (h.skill.cooldown || 5) * this.mods.skillCooldownMult;
+  }
+
+  /** 底部頭像點擊：手動施放（技能冷卻完成且武將未調息才可）。 */
+  castManual(idx) {
+    const h = this.heroes[idx];
+    if (!h || h.rest > 0 || h.skillT > 0 || this.outcome) return false;
+    this._castSkill(h);
+    return true;
+  }
+
+  /** 威脅度：越接近防線越優先，再考慮與武將的垂直距離。 */
+  _pickTarget(h) {
     const ea = this.enemies.active;
+    const maxX = this.spawnX() - 20;
+    let best = null;
+    let bestScore = Infinity;
     for (let i = 0; i < ea.length; i++) {
       const e = ea[i];
-      if (e.dead) continue;
-      const dx = e.x - x;
-      const dy = e.y - y;
-      const d = dx * dx + dy * dy;
-      if (d < bd) {
-        bd = d;
+      if (e.dead || e.x > maxX) continue;
+      const dx = e.x - h.x;
+      if (dx < -40 || dx > h.stats.range) continue;
+      const score = e.x + Math.abs(e.y - h.y) * 0.6 - (e.def.boss ? 150 : 0);
+      if (score < bestScore) {
+        bestScore = score;
         best = e;
       }
     }
     return best;
   }
 
-  _spawnProjectile(x, y, ang, damage, pierce, vfx = 'bolt_ink') {
-    const pr = this.projectiles.acquire();
-    if (!pr) return null;
-    const s = this.player.stats;
-    pr.x = x;
-    pr.y = y;
-    pr.ang = ang;
-    pr.vx = Math.cos(ang) * s.boltSpeed;
-    pr.vy = Math.sin(ang) * s.boltSpeed;
-    pr.size = s.boltSize * s.areaScale;
-    pr.damage = damage;
-    pr.pierce = pierce;
-    pr.life = s.boltRange / s.boltSpeed + 0.4;
-    pr.vfx = vfx;
-    return pr;
-  }
-
-  _castSkill() {
-    const p = this.player;
-    const s = p.stats;
-    const sk = p.skill;
-    const dmg = s.damage * s.damageMult * (sk.damageMult || 1);
-    const R = (sk.radius || 100) * s.areaScale;
-    switch (sk.type) {
-      case 'sweep': {
-        if (!this._nearestEnemy(p.x, p.y, R * 1.3)) return false;
-        this._hitCircle(p.x, p.y, R, dmg, sk.knockback || 120);
-        this._addVfx(sk.vfx, p.x, p.y - 12, 0.32, R * 1.2, R * 2.2, 0.95);
-        return true;
-      }
-      case 'fireburst': {
-        const t = this._nearestEnemy(p.x, p.y, 420);
-        if (!t) return false;
-        this._hitCircle(t.x, t.y, R, dmg, sk.knockback || 80);
-        this._addVfx(sk.vfx, t.x, t.y - 10, 0.45, R * 0.8, R * 2.3, 1);
-        this._shake(3, 0.12);
-        return true;
-      }
-      case 'shockwave': {
-        if (!this._nearestEnemy(p.x, p.y, R * 1.2)) return false;
-        this._hitCircle(p.x, p.y, R, dmg, sk.knockback || 240);
-        this._addVfx(sk.vfx, p.x, p.y - 8, 0.4, R * 0.6, R * 2.2, 0.9);
-        this._shake(4, 0.15);
-        return true;
-      }
-      case 'volley': {
-        if (!this._nearestEnemy(p.x, p.y, s.boltRange)) return false;
-        const n = (sk.count || 12) + Math.max(0, Math.round(s.projectileCount) - 1) * 2;
-        for (let i = 0; i < n; i++) this._spawnProjectile(p.x, p.y - 16, (i / n) * TAU, dmg, s.pierce + 1, sk.vfx);
-        return true;
-      }
-      case 'heal': {
-        const amount = Math.round(s.maxHp * (sk.healPct || 0.2));
-        p.hp = Math.min(s.maxHp, p.hp + amount);
-        this._addText(p.x, p.y - 52, `+${amount}`, 'heal');
-        this._hitCircle(p.x, p.y, R, dmg, sk.knockback || 100);
-        this._addVfx(sk.vfx, p.x, p.y - 10, 0.5, R * 0.8, R * 2.1, 0.85);
-        return true;
-      }
-      default:
-        return false;
+  _fireBolts(h, target) {
+    const m = this.mods;
+    const n = Math.max(1, Math.round(h.stats.projectileCount + m.projectileBonus));
+    const base = Math.atan2(target.y - (h.y - 50), Math.max(30, target.x - h.x));
+    const spread = 0.13;
+    const dmg = h.stats.damage * m.damageMult;
+    for (let i = 0; i < n; i++) {
+      const ang = base + (i - (n - 1) / 2) * spread;
+      this._spawnProjectile(h, h.x + 24, h.y - 50, ang, dmg, m.pierce, 'bolt_ink', true);
     }
   }
 
-  _hitCircle(x, y, R, dmg, knock) {
-    const near = this.grid.query(x, y, R + 40, this._near);
+  _spawnProjectile(owner, x, y, ang, damage, pierce, vfx = 'bolt_ink', canSplit = false, speedMult = 1) {
+    const p = this.projectiles.acquire();
+    if (!p) return null;
+    const sp = owner.stats.boltSpeed * speedMult;
+    p.owner = owner;
+    p.x = x;
+    p.y = y;
+    p.ang = ang;
+    p.vx = Math.cos(ang) * sp;
+    p.vy = Math.sin(ang) * sp;
+    p.size = owner.stats.boltSize * Math.sqrt(this.mods.areaScale);
+    p.damage = damage;
+    p.pierce = pierce;
+    p.life = (owner.stats.range + 200) / sp;
+    p.vfx = vfx;
+    p.canSplit = canSplit && this.mods.split > 0;
+    p.knock = 50 * this.mods.knockbackMult;
+    return p;
+  }
+
+  _skillWorthCasting(h) {
+    const t = h.skill.type;
+    if (t === 'heal') {
+      if (this.wall.hp < this.wall.maxHp * 0.92) return true;
+      return this.heroes.some((o) => o.rest === 0 && o.hp < o.stats.maxHp * 0.75);
+    }
+    const reach = t === 'sweep' || t === 'shockwave' ? (h.skill.radius || 120) * this.mods.areaScale * 2.2 : h.stats.range;
+    const ea = this.enemies.active;
+    const maxX = this.spawnX() - 20;
+    for (let i = 0; i < ea.length; i++) {
+      const e = ea[i];
+      if (e.dead || e.x > maxX) continue;
+      if (e.x - h.x < reach && Math.abs(e.y - h.y) < reach) return true;
+    }
+    return false;
+  }
+
+  _castSkill(h) {
+    const sk = h.skill;
+    const m = this.mods;
+    h.skillT = this.skillCooldown(h);
+    h.castFx = 0.5;
+    h.casts++;
+    const R = (sk.radius || 120) * m.areaScale;
+    const dmg = h.stats.damage * m.damageMult * (sk.damageMult || 1);
+    const knock = (sk.knockback || 0) * m.knockbackMult;
+    this._addText(h.x, h.y - 140, sk.name, 'skill');
+    switch (sk.type) {
+      case 'sweep': {
+        const cx = h.x + R * 0.9;
+        this._hitCircle(h, cx, h.y, R, dmg, knock);
+        this._addVfx(sk.vfx || 'slash_ink', cx, h.y - 30, 0.35, R * 1.2, R * 2.3, 0.95);
+        this._shake(4, 0.18);
+        break;
+      }
+      case 'fireburst': {
+        const t = this._pickTarget(h);
+        const cx = t ? t.x : h.x + 400;
+        const cy = t ? t.y : h.y;
+        this._hitCircle(h, cx, cy, R, dmg, knock);
+        this._addVfx(sk.vfx || 'fire_burst', cx, cy - 20, 0.5, R * 0.8, R * 2.4, 1);
+        this._shake(5, 0.22);
+        break;
+      }
+      case 'shockwave': {
+        const cx = h.x + R * 0.6;
+        this._hitCircle(h, cx, h.y, R, dmg, knock);
+        this._addVfx(sk.vfx || 'shield_ring', cx, h.y - 10, 0.45, R * 0.6, R * 2.4, 0.9);
+        this._shake(6, 0.25);
+        break;
+      }
+      case 'volley': {
+        const t = this._pickTarget(h);
+        const base = t ? Math.atan2(t.y - (h.y - 50), Math.max(40, t.x - h.x)) : 0;
+        const n = sk.count || 9;
+        for (let i = 0; i < n; i++) {
+          const ang = base + (i / Math.max(1, n - 1) - 0.5) * 0.9;
+          this._spawnProjectile(h, h.x + 24, h.y - 50, ang, dmg, m.pierce + 1, sk.vfx || 'arrow_ink', false, 1.15);
+        }
+        break;
+      }
+      case 'heal': {
+        const pct = sk.healPct || 0.2;
+        for (const o of this.heroes) {
+          const add = o.stats.maxHp * pct;
+          o.hp = Math.min(o.stats.maxHp, o.hp + add);
+          if (o.rest > 0 && o.hp >= o.stats.maxHp * 0.5) o.rest = 0;
+          this._addVfx(sk.vfx || 'heal_ring', o.x, o.y - 40, 0.5, 30, 110, 0.8);
+        }
+        if (sk.wallHealPct) {
+          const add = this.wall.maxHp * sk.wallHealPct;
+          this.wall.hp = Math.min(this.wall.maxHp, this.wall.hp + add);
+          this._addText(this.wall.x + 30, this.world.laneTop + 40, `+${Math.round(add)}`, 'heal');
+        }
+        if (sk.damageMult) this._hitCircle(h, h.x + R, h.y, R, dmg, knock);
+        break;
+      }
+      default:
+        break;
+    }
+  }
+
+  _hitCircle(owner, x, y, R, dmg, knock) {
+    const near = this.grid.query(x, y, R + 50, this._near);
     for (let i = 0; i < near.length; i++) {
       const e = near[i];
       if (e.dead) continue;
       const dx = e.x - x;
       const dy = e.y - y;
-      const rr = R + e.r;
-      if (dx * dx + dy * dy <= rr * rr) this._damage(e, dmg, Math.atan2(dy, dx), knock);
+      if (dx * dx + dy * dy <= (R + e.r) * (R + e.r)) {
+        // 擊退一律往右（遠離防線）
+        const ang = Math.atan2(dy * 0.5, Math.max(20, Math.abs(dx) + 20));
+        this._damage(owner, e, dmg, ang, knock);
+      }
     }
+  }
+
+  _updateEnemies(dt) {
+    const ea = this.enemies.active;
+    const near = this._near;
+    const decay = Math.exp(-7 * dt);
+    const { laneTop, laneBottom } = this.world;
+    const wallX = this.wall.x;
+    for (let i = 0; i < ea.length; i++) {
+      const e = ea[i];
+      if (e.dead) continue;
+      if (e.flash > 0) e.flash -= dt;
+      e.bob += dt * 8;
+
+      // 擊退
+      e.x += e.kx * dt;
+      e.y += e.ky * dt;
+      e.kx *= decay;
+      e.ky *= decay;
+      const knocked = Math.abs(e.kx) > 30;
+
+      // 被武將攔截？
+      let blocker = null;
+      for (const h of this.heroes) {
+        if (h.rest > 0) continue;
+        const reachY = (h.r + e.r) * 0.95;
+        if (Math.abs(e.y - h.y) < reachY && e.x > h.x - h.r && e.x - h.x < h.r + e.r + 4) {
+          blocker = h;
+          break;
+        }
+      }
+
+      if (blocker) {
+        e.state = 'fight';
+        if (e.x < blocker.x + blocker.r + e.r) e.x = blocker.x + blocker.r + e.r;
+      } else if (e.x - e.r <= wallX + 6) {
+        e.state = 'siege';
+        e.x = wallX + 6 + e.r;
+      } else {
+        e.state = 'march';
+        if (!knocked) e.x -= e.speed * dt;
+      }
+
+      // 攻擊
+      if (e.state !== 'march' && !knocked) {
+        e.atkT -= dt;
+        if (e.atkT <= 0) {
+          e.atkT = e.def.attackInterval ?? 1;
+          if (e.state === 'fight') this._hurtHero(blocker, e.dmg);
+          else this._hurtWall(e.dmg, e);
+        }
+      }
+
+      // 分離（只推開，不改行進方向）
+      const q = this.grid.query(e.x, e.y, e.r * 2, near);
+      for (let j = 0; j < q.length; j++) {
+        const o = q[j];
+        if (o === e || o.dead) continue;
+        const dx = e.x - o.x;
+        const dy = e.y - o.y;
+        const rr = e.r + o.r;
+        const d2 = dx * dx + dy * dy;
+        if (d2 > 0 && d2 < rr * rr) {
+          const d = Math.sqrt(d2);
+          const push = ((rr - d) / rr) * 60 * dt;
+          e.y += (dy / d) * push * 1.4;
+          if (e.state === 'march') e.x += (dx / d) * push * 0.6;
+        }
+      }
+      e.y = clamp(e.y, laneTop + e.r * 0.5, laneBottom - e.r * 0.3);
+      if (e.x > this.world.w + 300) e.x = this.world.w + 300;
+    }
+  }
+
+  _hurtHero(h, raw) {
+    if (!h || h.rest > 0) return;
+    const dmg = Math.max(1, Math.round(raw - h.stats.armor));
+    h.hp -= dmg;
+    h.flash = 0.12;
+    this._addText(h.x + 10, h.y - 110, `-${dmg}`, 'hurt');
+    if (h.hp <= 0) {
+      h.hp = 0;
+      h.rest = 8;
+      this._addText(h.x, h.y - 130, '調息中', 'skill');
+      this._shake(3, 0.15);
+    }
+  }
+
+  _hurtWall(dmg, e) {
+    const w = this.wall;
+    w.hp -= dmg;
+    w.dmgTaken += dmg;
+    w.flash = 0.12;
+    this._addVfx('hit_spark', w.x + 8, e.y - e.r, 0.18, 20, 46, 0.8);
+    if (Math.random() < 0.5) this._addText(w.x + 26, e.y - e.r * 2.2, `-${dmg}`, 'hurt');
+    if (dmg >= 20) this._shake(3, 0.12);
   }
 
   _updateProjectiles(dt) {
     const pa = this.projectiles.active;
     const near = this._near;
+    const W = this.world.w;
     for (let i = 0; i < pa.length; i++) {
-      const pr = pa[i];
-      pr.x += pr.vx * dt;
-      pr.y += pr.vy * dt;
-      pr.life -= dt;
-      if (pr.life <= 0) {
-        pr.dead = true;
+      const p = pa[i];
+      if (p.dead) continue;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0 || p.x > W + 200 || p.y < -100 || p.y > this.world.h + 100) {
+        p.dead = true;
         continue;
       }
-      this.grid.query(pr.x, pr.y, pr.size + 32, near);
-      for (let j = 0; j < near.length; j++) {
-        const e = near[j];
-        if (e.dead || pr.hits.includes(e.id)) continue;
-        const dx = e.x - pr.x;
-        const dy = e.y - e.r * 0.6 - pr.y;
-        const rr = e.r + pr.size;
+      const q = this.grid.query(p.x, p.y, p.size + 50, near);
+      for (let j = 0; j < q.length; j++) {
+        const e = q[j];
+        if (e.dead || p.hits.includes(e.id)) continue;
+        const dx = e.x - p.x;
+        const dy = e.y - e.r - p.y;
+        const rr = e.r + p.size;
         if (dx * dx + dy * dy > rr * rr) continue;
-        this._damage(e, pr.damage, pr.ang, 70);
-        pr.hits.push(e.id);
-        if (pr.pierce-- <= 0) {
-          pr.dead = true;
+        p.hits.push(e.id);
+        this._damage(p.owner, e, p.damage, p.ang, p.knock);
+        if (p.canSplit) {
+          p.canSplit = false;
+          const k = this.mods.split;
+          for (let s = 1; s <= k; s++) {
+            for (const sign of [-1, 1]) {
+              const c = this._spawnProjectile(p.owner, p.x, p.y, p.ang + sign * 0.35 * s, p.damage * 0.5, 0, p.vfx, false, 0.9);
+              if (c) c.hits.push(e.id);
+            }
+          }
+        }
+        if (p.pierce > 0) p.pierce--;
+        else {
+          p.dead = true;
           break;
         }
       }
     }
-    this.projectiles.sweep((pr) => pr.dead);
+    this.projectiles.sweep((p) => p.dead);
   }
 
-  _damage(e, base, ang, knock) {
-    const p = this.player;
-    const s = p.stats;
-    const crit = Math.random() < s.critChance;
-    const dmg = Math.max(1, Math.round(base * (crit ? s.critMult : 1) * (0.9 + Math.random() * 0.2)));
+  _damage(owner, e, base, ang, knock) {
+    const m = this.mods;
+    const crit = Math.random() < m.critChance;
+    const dmg = Math.max(1, Math.round(base * (crit ? m.critMult : 1) * (0.9 + Math.random() * 0.2)));
     e.hp -= dmg;
     e.flash = 0.08;
-    const kb = knock * (e.def.elite ? 0.15 : e.def.showHp ? 0.5 : 1);
+    const kb = knock * (e.def.boss ? 0.05 : e.def.elite ? 0.15 : e.def.showHp ? 0.5 : 1);
     e.kx += Math.cos(ang) * kb;
-    e.ky += Math.sin(ang) * kb;
-    p.damageDealt += dmg;
-    this._addText(e.x, e.y - e.r * 2.2, String(dmg), crit ? 'crit' : 'normal');
+    e.ky += Math.sin(ang) * kb * 0.4;
+    this.damageDealt += dmg;
+    if (owner) owner.damageDealt += dmg;
+    this._addText(e.x, e.y - e.r * 2.4, String(dmg), crit ? 'crit' : 'normal');
     this._addVfx('hit_spark', e.x, e.y - e.r, 0.18, e.r * 1.2, e.r * 2.6, 0.9);
     if (e.hp <= 0 && !e.dead) {
       e.dead = true;
-      p.kills++;
-      this._dropGem(e.x, e.y, e.xp);
+      this.kills++;
+      this.xp += e.xp;
       this._addVfx('ink_puff', e.x, e.y - e.r * 0.6, 0.35, e.r * 1.5, e.r * 3, 0.8);
-      if (e.def.elite) this._shake(5, 0.25);
-    }
-  }
-
-  _dropGem(x, y, value) {
-    const g = this.gems.acquire();
-    if (!g) {
-      // 寶珠已滿：價值併入既有寶珠，不丟經驗
-      const arr = this.gems.active;
-      if (arr.length) arr[(Math.random() * arr.length) | 0].value += value;
-      return;
-    }
-    g.x = x + (Math.random() - 0.5) * 8;
-    g.y = y + (Math.random() - 0.5) * 8;
-    g.value = value;
-  }
-
-  _updateGems(dt) {
-    const p = this.player;
-    const pr2 = p.stats.pickupRadius * p.stats.pickupRadius;
-    const ga = this.gems.active;
-    for (let i = 0; i < ga.length; i++) {
-      const g = ga[i];
-      const dx = p.x - g.x;
-      const dy = p.y - 10 - g.y;
-      const d2 = dx * dx + dy * dy;
-      if (!g.magnet && d2 < pr2) g.magnet = true;
-      if (g.magnet) {
-        g.speed = Math.min(900, g.speed + 1400 * dt);
-        const d = Math.sqrt(d2) || 1;
-        g.x += (dx / d) * g.speed * dt;
-        g.y += (dy / d) * g.speed * dt;
-        if (d < p.r + 6) {
-          g.dead = true;
-          p.xp += g.value;
-        }
-      }
-    }
-    this.gems.sweep((g) => g.dead);
-    while (p.xp >= p.xpNext) {
-      p.xp -= p.xpNext;
-      p.level++;
-      p.xpNext = xpForLevel(p.level);
-      this.pendingLevelUps++;
-      this._addVfx('levelup_glow', p.x, p.y - 20, 0.6, 40, 160, 0.9);
+      if (e.def.elite) this._shake(e.def.boss ? 10 : 5, e.def.boss ? 0.5 : 0.25);
     }
   }
 
@@ -611,8 +791,8 @@ export class CombatSystem {
     t.y = y;
     t.text = text;
     t.kind = kind;
-    t.vy = kind === 'crit' ? 90 : 60;
-    t.life = kind === 'crit' ? 0.9 : 0.65;
+    t.vy = kind === 'crit' ? 90 : kind === 'skill' ? 40 : 60;
+    t.life = kind === 'crit' ? 0.9 : kind === 'skill' ? 1.1 : 0.65;
   }
 
   _addVfx(key, x, y, life, s0, s1, a0) {
@@ -650,109 +830,137 @@ export class CombatSystem {
 
   // ---- 渲染 ---------------------------------------------------------------
 
-  /** 非戰鬥畫面的背景（標題、選將）。 */
+  /** 非戰鬥畫面的背景（標題、編隊、抽卡）。 */
   renderBackdrop(ctx, t, bgKey) {
     const { w, h } = this.view;
     const rec = this.assets.get('bg', bgKey);
     ctx.save();
     if (rec.ok) {
-      // 固定圖：等比填滿畫面，緩慢左右平移
       const s = Math.max(w / rec.nw, h / rec.nh) * 1.08;
       const dw = rec.nw * s;
       const dh = rec.nh * s;
       const pan = (Math.sin(t * 0.12) * 0.5 + 0.5) * (dw - w);
       ctx.drawImage(rec.image, -pan, (h - dh) / 2, dw, dh);
     } else {
-      this._fillGround(ctx, bgKey, t * 18, t * 9, w / 2, h / 2, 1);
+      let pat = this._patternCache.get(rec.image);
+      if (!pat) {
+        pat = ctx.createPattern(rec.image, 'repeat');
+        this._patternCache.set(rec.image, pat);
+      }
+      ctx.translate(-((t * 18) % rec.nw), 0);
+      ctx.fillStyle = pat || this.assets.fallback.paper;
+      ctx.fillRect(0, 0, w + rec.nw, h);
     }
     ctx.restore();
   }
 
-  _fillGround(ctx, bgKey, camX, camY, halfW, halfH, zoom) {
-    const a = this.arena;
-    if (a && a.rec.entry === this.assets.get('bg', bgKey).entry) {
-      ctx.fillStyle = this.assets.fallback.paper;
-      ctx.fillRect(0, 0, this.view.w, this.view.h);
-      ctx.translate(this.view.w / 2, this.view.h / 2);
-      ctx.scale(zoom, zoom);
-      ctx.translate(-camX, -camY);
-      ctx.drawImage(a.rec.image, a.x0, a.y0, a.W, a.H);
-      return;
-    }
-    const rec = this.assets.get('bg', bgKey);
-    let pat = this._patternCache.get(rec.image);
-    if (!pat) {
-      pat = ctx.createPattern(rec.image, 'repeat');
-      const tile = rec.entry.tileSize || rec.nw;
-      if (pat && tile !== rec.nw && typeof DOMMatrix !== 'undefined') {
-        pat.setTransform(new DOMMatrix().scale(tile / rec.nw));
+  _drawGround(ctx) {
+    const { w: W, h: H } = this.world;
+    const rec = this.assets.get('bg', this.stage.bgKey);
+    if (rec.ok) {
+      // 底圖略大於 16:9 時等比填滿世界框
+      const s = Math.max(W / rec.nw, H / rec.nh);
+      ctx.drawImage(rec.image, (W - rec.nw * s) / 2, (H - rec.nh * s) / 2, rec.nw * s, rec.nh * s);
+    } else {
+      let pat = this._patternCache.get(rec.image);
+      if (!pat) {
+        pat = ctx.createPattern(rec.image, 'repeat');
+        this._patternCache.set(rec.image, pat);
       }
-      this._patternCache.set(rec.image, pat);
+      ctx.fillStyle = pat || this.assets.fallback.paper;
+      ctx.fillRect(0, 0, W, H);
     }
-    ctx.translate(this.view.w / 2, this.view.h / 2);
-    ctx.scale(zoom, zoom);
-    ctx.translate(-camX, -camY);
-    ctx.fillStyle = pat || this.assets.fallback.paper;
-    ctx.fillRect(camX - halfW - 2, camY - halfH - 2, halfW * 2 + 4, halfH * 2 + 4);
+    // 遠景區淡化，讓可走區更清楚
+    const g = ctx.createLinearGradient(0, 0, 0, this.world.laneTop);
+    g.addColorStop(0, 'rgba(244,236,216,0.0)');
+    g.addColorStop(1, 'rgba(244,236,216,0.25)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, this.world.laneTop);
+  }
+
+  _drawWall(ctx) {
+    const w = this.wall;
+    const { laneTop, laneBottom } = this.world;
+    const ratio = w.hp / w.maxHp;
+    // 地面陰影帶
+    ctx.fillStyle = 'rgba(43,42,40,0.12)';
+    ctx.fillRect(w.x - 30, laneTop - 10, 44, laneBottom - laneTop + 20);
+    // 木柵：受損越重缺口越多
+    const n = 22;
+    const step = (laneBottom - laneTop + 40) / n;
+    for (let i = 0; i < n; i++) {
+      const broken = ((i * 7919) % 100) / 100 > ratio + 0.05;
+      const y0 = laneTop - 40 + i * step;
+      const hgt = broken ? 34 : 86;
+      const x = w.x - 14 + (i % 2) * 6;
+      ctx.fillStyle = w.flash > 0 ? '#c8452c' : broken ? '#8f7b62' : '#6b5338';
+      ctx.fillRect(x, y0 + 40 - hgt * 0.5, 14, hgt * 0.5 + step);
+      ctx.fillStyle = '#2b2a28';
+      ctx.beginPath();
+      ctx.moveTo(x, y0 + 40 - hgt * 0.5);
+      ctx.lineTo(x + 7, y0 + 40 - hgt * 0.5 - 12);
+      ctx.lineTo(x + 14, y0 + 40 - hgt * 0.5);
+      ctx.fill();
+    }
+    // 橫木
+    ctx.fillStyle = '#4a3826';
+    ctx.fillRect(w.x - 20, laneTop + 10, 10, laneBottom - laneTop - 20);
+    // 軍旗
+    ctx.fillStyle = '#c8452c';
+    ctx.fillRect(w.x - 40, laneTop - 70, 34, 24);
+    ctx.fillStyle = '#2b2a28';
+    ctx.fillRect(w.x - 42, laneTop - 74, 3, 90);
   }
 
   render(ctx) {
-    const p = this.player;
-    if (!p) return;
-    const { w, h, zoom } = this.view;
-    const camX = this.cam.x - this.shakeState.x;
-    const camY = this.cam.y - this.shakeState.y;
-    const halfW = w / 2 / zoom;
-    const halfH = h / 2 / zoom;
-    const L = camX - halfW - 80;
-    const R = camX + halfW + 80;
-    const T = camY - halfH - 80;
-    const B = camY + halfH + 120;
-
+    if (!this.stage) return;
+    const v = this.view;
+    const { w: W, h: H } = this.world;
     ctx.save();
-    this._fillGround(ctx, this.stage.bgKey, camX, camY, halfW, halfH, zoom);
+    ctx.fillStyle = '#e9e0c9';
+    ctx.fillRect(0, 0, v.w, v.h);
+    ctx.translate(v.ox + this.shakeState.x, v.oy + this.shakeState.y);
+    ctx.scale(v.zoom, v.zoom);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, Math.min(W, v.visW), H);
+    ctx.clip();
 
-    // 經驗寶珠（地面層）
-    const ga = this.gems.active;
-    for (let i = 0; i < ga.length; i++) {
-      const g = ga[i];
-      if (g.x < L || g.x > R || g.y < T || g.y > B) continue;
-      const big = g.value >= 4;
-      const r = big ? 7 : 5;
-      ctx.fillStyle = big ? '#c9962e' : '#3e9c84';
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(g.x, g.y - r);
-      ctx.lineTo(g.x + r * 0.75, g.y);
-      ctx.lineTo(g.x, g.y + r);
-      ctx.lineTo(g.x - r * 0.75, g.y);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+    this._drawGround(ctx);
+    this._drawWall(ctx);
+
+    // 羈絆光環
+    const aura = this.bonds?.active.find((b) => b.aura);
+    if (aura) {
+      const col = this.assets.factionColor(aura.faction);
+      ctx.fillStyle = col.light || col.fill;
+      ctx.globalAlpha = 0.18 + Math.sin(this.time * 2) * 0.05;
+      for (const h of this.heroes) {
+        ctx.beginPath();
+        ctx.ellipse(h.x, h.y, 70, 24, 0, 0, TAU);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
     }
 
-    // 單位層：y 排序（2.5D）
+    // 單位層：依 y 排序
     const list = this._drawList;
     list.length = 0;
+    const R = this.spawnX() + 80;
     const ea = this.enemies.active;
-    for (let i = 0; i < ea.length; i++) {
-      const e = ea[i];
-      if (!e.dead && e.x > L && e.x < R && e.y > T && e.y < B) list.push(e);
-    }
-    list.push(p);
+    for (let i = 0; i < ea.length; i++) if (!ea[i].dead && ea[i].x < R) list.push(ea[i]);
+    for (const h of this.heroes) list.push(h);
     list.sort((a, b) => a.y - b.y);
-
-    ctx.fillStyle = 'rgba(70,58,44,0.18)';
+    ctx.fillStyle = 'rgba(70,58,44,0.2)';
     for (let i = 0; i < list.length; i++) {
       const o = list[i];
       ctx.beginPath();
-      ctx.ellipse(o.x, o.y, o.r * 1.1, o.r * 0.42, 0, 0, TAU);
+      ctx.ellipse(o.x, o.y, o.r * 1.1, o.r * 0.4, 0, 0, TAU);
       ctx.fill();
     }
     for (let i = 0; i < list.length; i++) {
       const o = list[i];
-      if (o === p) this._drawPlayer(ctx);
+      if (o.hero) this._drawHero(ctx, o);
       else this._drawEnemy(ctx, o);
     }
 
@@ -760,24 +968,19 @@ export class CombatSystem {
     const pa = this.projectiles.active;
     for (let i = 0; i < pa.length; i++) {
       const pr = pa[i];
-      if (pr.x < L || pr.x > R || pr.y < T || pr.y > B) continue;
       this.assets.draw(ctx, 'vfx', pr.vfx, pr.x, pr.y, { size: pr.size * 3.2, rotation: pr.ang });
     }
 
     // 特效
     const va = this.vfx.active;
     for (let i = 0; i < va.length; i++) {
-      const v = va[i];
-      const k = v.t / v.life;
+      const fx = va[i];
+      const k = fx.t / fx.life;
       const e = 1 - (1 - k) * (1 - k);
-      this.assets.draw(ctx, 'vfx', v.key, v.x, v.y, {
-        size: v.s0 + (v.s1 - v.s0) * e,
-        alpha: v.a0 * (1 - k),
-        rotation: v.rot,
-      });
+      this.assets.draw(ctx, 'vfx', fx.key, fx.x, fx.y, { size: fx.s0 + (fx.s1 - fx.s0) * e, alpha: fx.a0 * (1 - k), rotation: fx.rot });
     }
 
-    // 跳字（亮底高對比：深墨填色＋白描邊）
+    // 跳字
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
@@ -786,134 +989,182 @@ export class CombatSystem {
       const t = ta[i];
       const k = t.t / t.life;
       const pop = k < 0.15 ? 1 + (0.15 - k) * 3 : 1;
-      const size = (t.kind === 'crit' ? 26 : t.kind === 'normal' ? 17 : 20) * pop;
+      const size = (t.kind === 'crit' ? 34 : t.kind === 'skill' ? 30 : t.kind === 'normal' ? 22 : 24) * pop;
       ctx.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1;
       ctx.font = `900 ${size}px ${FONT}`;
-      ctx.lineWidth = t.kind === 'crit' ? 5 : 4;
+      ctx.lineWidth = t.kind === 'crit' || t.kind === 'skill' ? 6 : 5;
       ctx.strokeStyle = '#ffffff';
       ctx.strokeText(t.text, t.x, t.y);
       ctx.fillStyle =
-        t.kind === 'crit' ? '#c8452c' : t.kind === 'hurt' ? '#b0281a' : t.kind === 'heal' ? '#2f8f5b' : '#2b2a28';
+        t.kind === 'crit' ? '#c8452c' : t.kind === 'hurt' ? '#b0281a' : t.kind === 'heal' ? '#2f8f5b' : t.kind === 'skill' ? '#3f6fb5' : '#2b2a28';
       ctx.fillText(t.text, t.x, t.y);
     }
     ctx.globalAlpha = 1;
     ctx.restore();
+    ctx.restore();
 
     this._drawHud(ctx);
-    this.input.drawJoystick(ctx);
   }
 
   _drawEnemy(ctx, e) {
-    const bob = Math.sin(e.bob) * 1.5;
-    this.assets.draw(ctx, 'chars', e.def.assetKey, e.x, e.y + bob, {
-      height: e.r * 2.6,
-      flipX: e.x > this.player.x,
-    });
+    const bob = e.state === 'march' ? -Math.abs(Math.sin(e.bob)) * 3 : Math.sin(e.bob * 0.5) * 1.5;
+    const lunge = e.state !== 'march' && e.atkT < 0.15 ? -8 : 0;
+    this.assets.draw(ctx, 'chars', e.def.assetKey, e.x + lunge, e.y + bob, { height: e.r * 2.8, flipX: true });
     if (e.flash > 0) {
       ctx.globalAlpha = 0.75;
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(e.x, e.y - e.r * 1.1, e.r * 0.95, 0, TAU);
+      ctx.arc(e.x, e.y - e.r * 1.2, e.r, 0, TAU);
       ctx.fill();
       ctx.globalAlpha = 1;
     }
     if (e.def.showHp && e.hp < e.maxHp) {
-      const bw = e.r * 2;
-      const by = e.y - e.r * 2.7;
+      const bw = e.r * 2.2;
+      const by = e.y - e.r * 3;
       ctx.fillStyle = 'rgba(43,42,40,0.35)';
-      ctx.fillRect(e.x - bw / 2, by, bw, 4);
+      ctx.fillRect(e.x - bw / 2, by, bw, 6);
       ctx.fillStyle = e.def.elite ? '#c8452c' : '#c9962e';
-      ctx.fillRect(e.x - bw / 2, by, bw * Math.max(0, e.hp / e.maxHp), 4);
+      ctx.fillRect(e.x - bw / 2, by, bw * Math.max(0, e.hp / e.maxHp), 6);
     }
   }
 
-  _drawPlayer(ctx) {
-    const p = this.player;
-    const col = this.assets.factionColor(p.hero.faction);
+  _drawHero(ctx, h) {
+    const col = this.assets.factionColor(h.hero.faction);
+    const resting = h.rest > 0;
     ctx.strokeStyle = col.fill;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 4;
     ctx.globalAlpha = 0.8;
     ctx.beginPath();
-    ctx.ellipse(p.x, p.y, p.r * 1.6, p.r * 0.62, 0, 0, TAU);
+    ctx.ellipse(h.x, h.y, h.r * 1.4, h.r * 0.5, 0, 0, TAU);
     ctx.stroke();
-    ctx.globalAlpha = 1;
-    const blink = p.invuln > 0 && Math.floor(p.invuln * 20) % 2 === 0;
-    if (!blink) {
-      const bob = p.moving ? -Math.abs(Math.sin(p.walkT * 12)) * 3 : Math.sin(this.time * 3) * 1;
-      this.assets.draw(ctx, 'chars', p.hero.assetKey, p.x, p.y + bob, { height: 88, flipX: p.facing < 0 });
+    ctx.globalAlpha = resting ? 0.45 : 1;
+    const bob = Math.sin(this.time * 3 + h.idx) * 1.5 - (h.castFx > 0 ? Math.sin((h.castFx / 0.5) * Math.PI) * 10 : 0);
+    const height = this.data.battle.heroHeight || 128;
+    this.assets.draw(ctx, 'chars', h.hero.assetKey, h.x, h.y + bob, { height });
+    if (h.flash > 0) {
+      ctx.globalAlpha = 0.5;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(h.x, h.y - height * 0.5, h.r, 0, TAU);
+      ctx.fill();
     }
-    const bw = 46;
-    const by = p.y + 10;
+    ctx.globalAlpha = 1;
+    // 生命條
+    const bw = 70;
+    const by = h.y + 12;
     ctx.fillStyle = 'rgba(43,42,40,0.35)';
-    ctx.fillRect(p.x - bw / 2, by, bw, 5);
-    ctx.fillStyle = p.hp / p.stats.maxHp < 0.3 ? '#c8452c' : '#3f9d6b';
-    ctx.fillRect(p.x - bw / 2, by, bw * (p.hp / p.stats.maxHp), 5);
+    ctx.fillRect(h.x - bw / 2, by, bw, 7);
+    ctx.fillStyle = resting ? '#8a8378' : h.hp / h.stats.maxHp < 0.3 ? '#c8452c' : '#3f9d6b';
+    ctx.fillRect(h.x - bw / 2, by, bw * (h.hp / h.stats.maxHp), 7);
+    // 主帥旗
+    if (h.isLeader) {
+      const fx = h.x - 30;
+      const fy = h.y - height - 6;
+      ctx.fillStyle = '#2b2a28';
+      ctx.fillRect(fx, fy, 3, 40);
+      ctx.fillStyle = '#c8452c';
+      ctx.fillRect(fx + 3, fy, 28, 22);
+      ctx.fillStyle = '#fff8ee';
+      ctx.font = `900 17px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('帥', fx + 17, fy + 12);
+    }
+    if (resting) {
+      ctx.font = `900 22px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#fff';
+      ctx.strokeText('調息中', h.x, h.y - height * 0.55);
+      ctx.fillStyle = '#5b5650';
+      ctx.fillText('調息中', h.x, h.y - height * 0.55);
+    }
   }
 
   _drawHud(ctx) {
-    const p = this.player;
-    const { w, h } = this.view;
-    // 經驗條（最上緣）
-    ctx.fillStyle = 'rgba(43,42,40,0.12)';
-    ctx.fillRect(0, 0, w, 7);
-    ctx.fillStyle = '#3e9c84';
-    ctx.fillRect(0, 0, w * Math.min(1, p.xp / p.xpNext), 7);
-
+    const { w } = this.view;
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
     const outlined = (text, x, y, size, align, color = '#2b2a28') => {
       ctx.font = `800 ${size}px ${FONT}`;
       ctx.textAlign = align;
       ctx.lineWidth = 4;
-      ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.92)';
       ctx.strokeText(text, x, y);
       ctx.fillStyle = color;
       ctx.fillText(text, x, y);
     };
+
+    // 最上緣：軍功（經驗）條
+    ctx.fillStyle = 'rgba(43,42,40,0.12)';
+    ctx.fillRect(0, 0, w, 5);
+    ctx.fillStyle = '#3e9c84';
+    ctx.fillRect(0, 0, w * Math.min(1, this.xp / this.xpNext), 5);
+
+    // 右上：時間／波次／擊破
     const remain = Math.max(0, this.stage.duration - this.time);
     const mm = String(Math.floor(remain / 60)).padStart(2, '0');
     const ss = String(Math.floor(remain % 60)).padStart(2, '0');
-    outlined(`${mm}:${ss}`, w / 2, 30, 26, 'center');
-    outlined(`Lv ${p.level}`, w - 14, 26, 18, 'right');
-    outlined(`擊破 ${p.kills}`, w - 14, 50, 14, 'right', '#4a4642');
-    outlined(`敵 ${this.enemies.count}/${CAPS.enemies}`, w - 14, 70, 11, 'right', '#7a746c');
+    const wv = this.waveInfo();
+    const compact = w < 560;
+    outlined(`${mm}:${ss}`, w - 14, 22, compact ? 20 : 24, 'right');
+    outlined(`${wv.boss ? '主將波' : `第 ${wv.index}/${wv.total} 波`}・擊破 ${this.kills}・Lv ${this.level}`, w - 14, 44, compact ? 11 : 13, 'right', '#4a4642');
 
-    // 底部：武將名＋生命＋技能冷卻
-    const by = h - 30;
-    const skillReady = 1 - Math.max(0, p.skillTimer) / (p.skill.cooldown * p.stats.skillCooldownMult);
-    outlined(`${p.hero.name}・${p.skill.name}`, w / 2, by - 22, 15, 'center');
-    const bw = Math.min(260, w * 0.6);
-    ctx.fillStyle = 'rgba(43,42,40,0.18)';
-    ctx.fillRect(w / 2 - bw / 2, by - 6, bw, 8);
-    ctx.fillStyle = '#c8452c';
-    ctx.fillRect(w / 2 - bw / 2, by - 6, bw * clamp(p.hp / p.stats.maxHp, 0, 1), 8);
-    ctx.fillStyle = 'rgba(43,42,40,0.18)';
-    ctx.fillRect(w / 2 - bw / 2, by + 6, bw, 4);
-    ctx.fillStyle = '#3f6fb5';
-    ctx.fillRect(w / 2 - bw / 2, by + 6, bw * clamp(skillReady, 0, 1), 4);
+    // 上方中央：防線血量
+    const bw = Math.min(compact ? 150 : 300, w * 0.36);
+    const bx = compact ? Math.max(140, w * 0.42 - bw / 2) : w / 2 - bw / 2; // 避開左上角缺圖 badge
+    const ratio = clamp(this.wall.hp / this.wall.maxHp, 0, 1);
+    outlined('防線', bx - 8, 18, 14, 'right', '#6b5338');
+    ctx.fillStyle = 'rgba(43,42,40,0.25)';
+    ctx.fillRect(bx, 11, bw, 14);
+    ctx.fillStyle = ratio < 0.3 ? '#c8452c' : '#c9962e';
+    ctx.fillRect(bx, 11, bw * ratio, 14);
+    ctx.strokeStyle = '#2b2a28';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(bx, 11, bw, 14);
+    outlined(`${Math.ceil(this.wall.hp)}/${this.wall.maxHp}`, bx + bw / 2, 18, 11, 'center');
+
+    // 主將血條
+    if (this.boss && !this.boss.dead) {
+      const r = this.boss.hp / this.boss.maxHp;
+      ctx.fillStyle = 'rgba(43,42,40,0.25)';
+      ctx.fillRect(bx, 31, bw, 8);
+      ctx.fillStyle = '#7d2615';
+      ctx.fillRect(bx, 31, bw * r, 8);
+      outlined(this.boss.def.name, bx - 8, 35, 11, 'right', '#7d2615');
+    }
 
     if (this.banner) {
       const b = this.banner;
       const k = b.t / b.life;
       ctx.globalAlpha = k < 0.15 ? k / 0.15 : k > 0.75 ? (1 - k) / 0.25 : 1;
-      outlined(b.text, w / 2, h * 0.32, 30, 'center', '#c8452c');
+      outlined(b.text, w / 2, this.view.h * 0.3, compact ? 22 : 30, 'center', '#c8452c');
       ctx.globalAlpha = 1;
     }
   }
 
   // ---- 給 UI／結算用 -------------------------------------------------------
 
+  heroStatus(h) {
+    if (h.rest > 0) return { kind: 'rest', text: `調息中 ${Math.ceil(h.rest)}s`, cd: 1 };
+    const cd = this.skillCooldown(h);
+    if (h.skillT > 0) return { kind: 'cd', text: `${h.skillT.toFixed(1)}s`, cd: h.skillT / cd };
+    return { kind: 'ready', text: this.autoCast ? '就緒' : '點擊施放', cd: 0 };
+  }
+
   getSummary() {
-    const p = this.player;
-    if (!p) return null;
+    if (!this.stage) return null;
     return {
-      hero: p.hero,
+      team: this.heroes.map((h) => ({ name: h.hero.name, damage: Math.round(h.damageDealt), casts: h.casts, isLeader: h.isLeader })),
       stage: this.stage,
       outcome: this.outcome,
+      reason: this.outcomeReason,
       time: this.time,
-      level: p.level,
-      kills: p.kills,
-      damage: Math.round(p.damageDealt),
+      level: this.level,
+      kills: this.kills,
+      damage: Math.round(this.damageDealt),
+      wall: { hp: Math.ceil(this.wall.hp), maxHp: this.wall.maxHp },
+      bonds: this.bonds?.active || [],
     };
   }
 }
