@@ -28,7 +28,7 @@ export class BattleHud {
    * @param {{ combat: import('../systems/combatSystem.js').CombatSystem, settings: {muted?:boolean},
    *           onSpeed:(n:number)=>void, onAuto:(on:boolean)=>void, onPause?:(on:boolean)=>void, onMute?:(on:boolean)=>void }} o
    */
-  show({ combat, settings = {}, onSpeed, onAuto, onPause = (on) => combat.setPaused(on), onMute = () => {} }) {
+  show({ combat, settings = {}, onSpeed, onAuto, onPause = (on) => combat.setPaused(on), onMute = () => {}, report = null }) {
     this.combat = combat;
     this.settings = settings;
     const side = el('div', 'bhud-side');
@@ -42,11 +42,23 @@ export class BattleHud {
       b.append(ic || el('span', 'bhud-badge__ic bhud-badge__glyph', glyph), el('span', 'bhud-badge__label', ''));
       return b;
     };
-    const speedBtn = badge('speed', 'icon_speed_toggle', '速', '倍速（F）');
+    const speedBtn = badge('speed', 'icon_speed_toggle', '速', '倍速（S／F）');
     const autoBtn = badge('auto', 'icon_auto_cast', '自', '自動放招（A）');
     const pauseBtn = badge('pause', 'icon_pause', '停', '暫停（P／空白鍵）');
     const muteBtn = badge('mute', 'icon_audio', '音', '靜音（M）');
-    const pauseVeil = el('div', 'bhud-pause', '暫停中');
+    // v0.8：暫停面板＝標題＋本局 Build 與傷害／治療／承傷占比（report() 由 main 提供）
+    const pauseVeil = el('div', `bhud-pause${report ? ' bhud-pause--panel' : ''}`);
+    const pauseTitle = el('div', 'bhud-pause__title', '暫停中');
+    const pauseBody = el('div', 'bhud-pause__body');
+    pauseVeil.append(pauseTitle);
+    if (report) {
+      const resume = el('button', 'btn btn--primary bhud-pause__resume', '繼續（空白鍵）');
+      resume.type = 'button';
+      resume.dataset.act = 'resume';
+      resume.addEventListener('click', () => pauseBtn.click());
+      pauseVeil.append(pauseBody, resume);
+    }
+    let lastPaused = false;
     const set = (b, on, label) => {
       b.classList.toggle('is-on', on);
       b.setAttribute('aria-pressed', String(on));
@@ -58,6 +70,8 @@ export class BattleHud {
       set(pauseBtn, combat.paused, combat.paused ? '繼續' : '暫停');
       set(muteBtn, !settings.muted, settings.muted ? '靜音' : '音效');
       pauseVeil.hidden = !combat.paused;
+      if (report && combat.paused && !lastPaused) pauseBody.replaceChildren(report());
+      lastPaused = combat.paused;
       this.root.classList.toggle('is-paused', combat.paused);
     };
     speedBtn.addEventListener('click', () => { onSpeed(combat.speed >= 2 ? 1 : 2); sync(); });
@@ -105,7 +119,7 @@ export class BattleHud {
       if (e.repeat) return;
       const n = Number(e.key);
       if (n >= 1 && n <= this.slots.length) this.slots[n - 1].b.click();
-      else if (e.code === 'KeyF') speedBtn.click();
+      else if (e.code === 'KeyF' || e.code === 'KeyS') speedBtn.click();
       else if (e.code === 'KeyA') autoBtn.click();
       else if (e.code === 'KeyP' || e.code === 'Space') { e.preventDefault(); pauseBtn.click(); }
       else if (e.code === 'KeyM') muteBtn.click();

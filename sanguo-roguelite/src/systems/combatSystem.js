@@ -252,6 +252,8 @@ export class CombatSystem {
         castFx: 0,
         atkFx: 0, // v0.6.1 普攻前探微動計時
         damageDealt: 0,
+        healDone: 0, // v0.8 統計：實際治療量（武將＋防線）
+        dmgTaken: 0, // v0.8 統計：實際承傷
         casts: 0,
       };
       (melee.has(m.hero.role) ? front : back).push(h);
@@ -624,13 +626,17 @@ export class CombatSystem {
         const pct = sk.healPct || 0.2;
         for (const o of this.heroes) {
           const add = o.stats.maxHp * pct;
+          const before = o.hp;
           o.hp = Math.min(o.stats.maxHp, o.hp + add);
+          h.healDone += Math.max(0, o.hp - before);
           if (o.rest > 0 && o.hp >= o.stats.maxHp * 0.5) o.rest = 0;
           this._addVfx(sk.vfx || 'heal_ring', o.x, o.y - 40, 0.5, 30, 110, 0.8);
         }
         if (sk.wallHealPct) {
           const add = this.wall.maxHp * sk.wallHealPct;
+          const wb = this.wall.hp;
           this.wall.hp = Math.min(this.wall.maxHp, this.wall.hp + add);
+          h.healDone += Math.max(0, this.wall.hp - wb);
           this._addText(this.wall.x + 30, this.world.laneTop + 40, `+${Math.round(add)}`, 'heal');
         }
         if (sk.damageMult) this._hitCircle(h, h.x + R, h.y, R, dmg, knock);
@@ -731,6 +737,7 @@ export class CombatSystem {
   _hurtHero(h, raw) {
     if (!h || h.rest > 0) return;
     const dmg = Math.max(1, Math.round(raw - h.stats.armor));
+    h.dmgTaken += Math.min(dmg, Math.max(0, h.hp));
     h.hp -= dmg;
     h.flash = 0.12;
     this._addText(h.x + 10, h.y - 110, `-${dmg}`, 'hurt');
@@ -1218,7 +1225,8 @@ export class CombatSystem {
   getSummary() {
     if (!this.stage) return null;
     return {
-      team: this.heroes.map((h) => ({ name: h.hero.name, damage: Math.round(h.damageDealt), casts: h.casts, isLeader: h.isLeader })),
+      team: this.heroes.map((h) => ({ name: h.hero.name, heroId: h.hero.id, role: h.hero.role, faction: h.hero.faction, damage: Math.round(h.damageDealt), heal: Math.round(h.healDone), taken: Math.round(h.dmgTaken), casts: h.casts, isLeader: h.isLeader })),
+      wallTaken: Math.round(this.wall.dmgTaken || 0),
       stage: this.stage,
       outcome: this.outcome,
       reason: this.outcomeReason,

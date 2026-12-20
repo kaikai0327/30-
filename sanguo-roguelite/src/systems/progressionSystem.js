@@ -51,16 +51,28 @@ export function playerExpToNext(level, cfg) {
  * 掛機收益（純計算）。
  * @returns {{ minutes:number, capped:boolean, copper:number, jade:number }}
  */
-export function idleIncome(lastCollect, now, cfg) {
+export function idleIncome(lastCollect, now, cfg, mult = 1) {
   const capMin = cfg.idle.capHours * 60;
   const raw = Math.max(0, (now - lastCollect) / 60000);
   const minutes = Math.min(raw, capMin);
   return {
     minutes,
     capped: raw >= capMin,
-    copper: Math.floor(minutes * cfg.idle.copperPerMin),
-    jade: Math.floor(minutes * cfg.idle.jadePerMin),
+    copper: Math.floor(minutes * cfg.idle.copperPerMin * mult),
+    jade: Math.floor(minutes * cfg.idle.jadePerMin * mult),
+    mult,
+    capMinutes: capMin,
+    msToCap: Math.max(0, (capMin - raw) * 60000),
+    perHour: { copper: Math.floor(60 * cfg.idle.copperPerMin * mult), jade: +(60 * cfg.idle.jadePerMin * mult).toFixed(1) },
   };
+}
+
+/** v0.8：依最高通關進度（已通關關卡數）計算掛機加成倍率，設上限防膨脹。 */
+export function idleMultiplier(records, cfg) {
+  const cleared = Object.values(records || {}).filter((r) => r?.cleared).length;
+  const per = cfg.idle.progressBonusPerClear ?? 0;
+  const max = cfg.idle.progressBonusMax ?? 0;
+  return { cleared, mult: +(1 + Math.min(max, cleared * per)).toFixed(3) };
 }
 
 // ---- 有狀態的包裝 -----------------------------------------------------------
@@ -168,7 +180,8 @@ export class ProgressionSystem {
   }
 
   idlePreview(save) {
-    return idleIncome(save.idle.lastCollect, this.now(), this.cfg);
+    const m = idleMultiplier(save.records, this.cfg);
+    return { ...idleIncome(save.idle.lastCollect, this.now(), this.cfg, m.mult), cleared: m.cleared };
   }
 
   collectIdle(save) {

@@ -2,6 +2,7 @@
 // 只負責顯示與回呼，不持有遊戲狀態；需要重繪時由回呼回傳最新資料。
 
 import { rewardChip, artImg, POOL_CARDBACK, roleIcon, starRow } from './dom.js';
+import { runReport } from './runReport.js';
 
 /** v0.7.1：空狀態＝置中卷軸提示框（純 CSS 繪製，無圖檔）。 */
 function scrollEmpty(title, hint) {
@@ -22,6 +23,7 @@ function scrollEmpty(title, hint) {
 
 const RARITY_ORDER = { UR: 0, SSR: 1, SR: 2, TBD: 3 };
 const ROLE_NAMES_FALLBACK = { vanguard: '猛將', strategist: '謀士', guard: '虎衛', tactician: '奇佐', medic: '醫官' };
+const ROLE_ORDER = ['vanguard', 'guard', 'strategist', 'tactician', 'medic']; // v0.8：猛將／虎衛／謀士／奇佐／醫官
 
 function el(tag, cls, text) {
   const n = document.createElement(tag);
@@ -111,7 +113,7 @@ export class Screens {
     const panel = el('div', 'panel panel--title');
     panel.append(
       el('p', 'eyebrow', 'v0.3.0・左守右攻'),
-      el('h1', 'title', '三國・割草錄'),
+      el('h1', 'title', '幻想三國：獸靈錄'),
       el('p', 'subtitle', '多將守線・兵法錦囊三選一・陣營羈絆'),
       row('title-menu', button('出征', 'btn--primary', onSortie), button('招募', 'btn--action', onGacha), button('武將', '', onRoster)),
       el('p', 'hint', `玉璽 ${jade.toLocaleString()}・編隊 3～5 人出陣・武將固定站位自動攻擊`),
@@ -133,7 +135,7 @@ export class Screens {
    *           bondsOf:(heroes:Array)=>object, bondsData:object,
    *           onChange:(f:object)=>void, onConfirm:(f:object)=>void, onBack:()=>void, onGacha:()=>void }} o
    */
-  showFormation({ characters, roles, factions, stages, cards, formation, team, bondsOf, onChange, onConfirm, onBack, onGacha }) {
+  showFormation({ characters, roles, factions, stages, cards, formation, team, bondsOf, onChange, onConfirm, onBack, onGacha, presets = null, onSavePreset = null }) {
     const f = {
       uids: formation.uids.filter((u) => cards.some((c) => c.uid === u)).slice(0, team.max),
       leaderUid: formation.leaderUid,
@@ -165,6 +167,52 @@ export class Screens {
     const commit = () => {
       onChange({ ...f });
       renderAll();
+    };
+
+    // v0.8：3 組守線編隊預設（存檔 teamPresets），一鍵套用／儲存
+    const coverEl = el('div', 'role-cover');
+    const presetEl = el('div', 'preset-bar');
+    const PRESET_NAMES = ['預設一', '預設二', '預設三'];
+    const samePreset = (p) => p && p.uids.length === f.uids.length && p.uids.every((u, i) => u === f.uids[i]) && p.leaderUid === f.leaderUid;
+    const renderPresets = () => {
+      if (!presets) return;
+      presetEl.replaceChildren(
+        el('span', 'preset-bar__label', '編隊預設'),
+        ...PRESET_NAMES.map((name, i) => {
+          const p = presets[i];
+          const valid = p ? p.uids.filter((u) => cardOf(u)) : [];
+          const box = el('div', `preset${p ? '' : ' is-empty'}${samePreset(p) ? ' is-current' : ''}`);
+          box.dataset.preset = String(i);
+          const faces = el('span', 'preset__faces');
+          for (const u of valid.slice(0, 5)) {
+            const h = heroOf(u);
+            const im = el('img');
+            im.alt = h?.name || '';
+            im.src = this.assets.url('chars', h?.portraitKey || h?.assetKey);
+            faces.append(im);
+          }
+          const load = button(p ? `${name}（${valid.length}人）` : `${name}（空）`, 'btn--mini preset__load', () => {
+            if (!p || !valid.length) return (msg.textContent = `${name} 尚未儲存。`);
+            f.uids = valid.slice(0, team.max);
+            f.leaderUid = valid.includes(p.leaderUid) ? p.leaderUid : f.uids[0];
+            commit();
+            msg.textContent = `已切換為 ${name}。`;
+          });
+          load.dataset.act = 'preset-load';
+          load.disabled = !p;
+          const saveB = button('存', 'btn--mini preset__save', () => {
+            if (f.uids.length < team.min) return (msg.textContent = `至少 ${team.min} 人才能儲存預設。`);
+            presets[i] = { name, uids: [...f.uids], leaderUid: f.leaderUid };
+            onSavePreset?.(i, presets[i]);
+            renderPresets();
+            msg.textContent = `已儲存到 ${name}。`;
+          });
+          saveB.dataset.act = 'preset-save';
+          saveB.setAttribute('aria-label', `儲存目前隊伍到${name}`);
+          box.append(faces, load, saveB);
+          return box;
+        }),
+      );
     };
 
     const toggle = (card) => {
@@ -219,6 +267,19 @@ export class Screens {
             })
           : [el('span', 'muted', '同陣營 2 人以上可觸發羈絆')]),
       );
+      // v0.8：五職能覆蓋
+      const have = new Set(heroes.map((h) => h.role));
+      coverEl.replaceChildren(
+        el('span', 'role-cover__label', `職能 ${have.size}/5`),
+        ...ROLE_ORDER.map((r) => {
+          const c = el('span', `role-cover__i${have.has(r) ? ' is-on' : ''}`);
+          c.dataset.role = r;
+          c.dataset.on = String(have.has(r));
+          c.append(roleIcon(this.assets, r, 'role-cover__ic'), el('span', null, roles[r]?.name || ROLE_NAMES_FALLBACK[r] || r));
+          return c;
+        }),
+      );
+      renderPresets();
       startBtn.disabled = f.uids.length < team.min;
       msg.textContent = f.uids.length < team.min ? `還需 ${team.min - f.uids.length} 位武將才能出陣（${team.min}～${team.max} 人）。` : '';
     };
@@ -281,7 +342,9 @@ export class Screens {
     renderAll();
     panel.append(
       el('h2', 'section-title', `出陣隊伍（${team.min}～${team.max} 人，前排猛將／虎衛，後排其餘）`),
+      ...(presets ? [presetEl] : []),
       slotsEl,
+      coverEl,
       bondEl,
       el('h2', 'section-title', '已擁有武將'),
       tabs,
@@ -732,7 +795,7 @@ export class Screens {
   }
 
   /** @param {{ summary:object, build:Array, rewards?:{jade:number,copper?:number,exp?:number,newRecord?:boolean,playerLevelUps?:number,playerLevel?:number}, onRetry:()=>void, onTitle:()=>void, onModes?:()=>void }} o */
-  showResult({ summary, build, rewards, onRetry, onTitle, onModes }) {
+  showResult({ summary, build, rewards, onRetry, onTitle, onModes, onRetrySame = null }) {
     const win = summary.outcome === 'victory';
     const panel = el('div', `panel panel--result ${win ? 'is-win' : 'is-lose'}`);
     const stats = el('dl', 'stats');
@@ -760,6 +823,18 @@ export class Screens {
     } else {
       chips.append(el('span', 'muted', '本局未取得兵法'));
     }
+    // v0.8：傷害／治療／承傷占比（精簡版預設顯示，「檢視本局傷害報告」展開完整數值）
+    const report = runReport({ summary, build, factionColor: (f) => this.assets.factionColor(f).fill, compact: true });
+    const reportBtn = button('檢視本局傷害報告', 'btn--ghost', () => {
+      const full = report.classList.toggle('run-report--compact') === false;
+      reportBtn.textContent = full ? '收合傷害報告' : '檢視本局傷害報告';
+      reportBtn.setAttribute('aria-expanded', String(full));
+      if (full) report.scrollIntoView({ block: 'nearest' });
+    });
+    reportBtn.dataset.act = 'show-report';
+    reportBtn.setAttribute('aria-expanded', 'false');
+    const retrySame = onRetrySame ? button('一鍵重試同關卡', 'btn--action', onRetrySame) : null;
+    if (retrySame) retrySame.dataset.act = 'retry-same';
     panel.append(
       el('h1', 'title', win ? '凱旋' : '兵敗'),
       rw,
@@ -768,16 +843,21 @@ export class Screens {
       team,
       el('h2', 'section-title', '本局 Build'),
       chips,
+      el('h2', 'section-title', '戰況統計'),
+      report,
       row(
         'actions',
         button('回主城', 'btn--ghost', onTitle),
         ...(onModes ? [button('返回副本', 'btn--ghost', onModes)] : []),
+        reportBtn,
+        ...(retrySame ? [retrySame] : []),
         button('再戰', 'btn--primary', onRetry),
       ),
     );
     this._mount('screen--result', panel);
     this._setKeys((e) => {
       if (e.code === 'Enter') onRetry();
+      else if (e.code === 'KeyR' && onRetrySame) onRetrySame();
     });
   }
 }

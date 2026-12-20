@@ -4,7 +4,7 @@
 //   - 素材（assets/、icons/）走「快取優先」：省流量、離線可用。
 //   - 新版本：VERSION 由 tools/build_sw.py 依檔案雜湊寫入；內容一變 → 瀏覽器偵測到新 SW → 頁面顯示「新版本可用」，
 //     玩家按「重新整理」才切換（postMessage('skipWaiting')），不會在戰鬥中途被換版。
-const VERSION = '0.7.1-bfd40d467d';
+const VERSION = '0.8.0-205b1237e6';
 const CACHE = `sanguo-${VERSION}`;
 
 self.addEventListener('install', (event) => {

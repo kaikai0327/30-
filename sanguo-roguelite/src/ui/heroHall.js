@@ -29,6 +29,7 @@ const SUBTABS = [
   { id: 'beast', name: '聖獸', live: false },
   { id: 'outfit', name: '錦衣', live: false },
 ];
+const CODEX_MILESTONES = [12, 24, 36, 48]; // v0.8 收集里程碑（獎勵在 data/quests.json）
 const ROLE_FILTERS = ['all', 'vanguard', 'strategist', 'guard', 'tactician', 'medic'];
 
 /**
@@ -45,6 +46,7 @@ export function showHeroHall(screens, o) {
     uid: o.initialUid ?? null,
     sub: o.initialSub || 'hero',
     flash: null,
+    faction: 'all', // v0.8 圖鑑陣營頁籤
   };
   const root = el('div', 'hall');
 
@@ -152,6 +154,38 @@ export function showHeroHall(screens, o) {
     return box;
   };
 
+  /** v0.8：獸靈錄（data/lore.json；文字與立繪留空時顯示「待補」，不影響戰鬥） */
+  const loreView = (hero) => {
+    const L = o.lore?.heroes?.[hero.id] || {};
+    const box = el('section', 'hd-lore');
+    box.dataset.panel = 'lore';
+    box.append(el('h3', 'hd-h', '獸靈錄'));
+    const grid = el('div', 'hd-lore__grid');
+    const field = (key, label, val) => {
+      const r = el('div', `hd-lore__f${val ? '' : ' is-empty'}`);
+      r.dataset.field = key;
+      r.append(el('span', null, label), el('b', null, val || '待補'));
+      return r;
+    };
+    grid.append(field('beast', '獸靈物種', L.beast), field('rank', '階級', L.rank));
+    const bio = el('p', `hd-lore__bio${L.bio ? '' : ' is-empty'}`, L.bio || '小傳待補：文字填入 data/lore.json 後自動顯示。');
+    bio.dataset.field = 'bio';
+    const quotes = el('ul', 'hd-lore__quotes');
+    quotes.dataset.field = 'quotes';
+    for (const q of L.quotes?.length ? L.quotes : []) quotes.append(el('li', null, `「${q}」`));
+    if (!L.quotes?.length) quotes.append(el('li', 'is-empty', '專屬台詞待補'));
+    box.append(grid, bio, quotes);
+    if (L.art) {
+      const im = el('img', 'hd-lore__art');
+      im.alt = `${hero.name} 獸靈`;
+      im.loading = 'lazy';
+      im.src = `assets/${L.art}`;
+      im.addEventListener('error', () => im.remove());
+      box.prepend(im);
+    }
+    return box;
+  };
+
   /** v0.7：五系統資料契約檢視（data/gear_contract.json） */
   const contractView = (sys, card, v) => {
     const box = el('div', 'contract');
@@ -216,10 +250,44 @@ export function showHeroHall(screens, o) {
       for (const { c, h } of sortCards(v.cards)) if (!owned.has(h.id)) owned.set(h.id, c);
       const all = [...characters.values()]
         .filter((h) => st.role === 'all' || h.role === st.role)
+        .filter((h) => st.faction === 'all' || h.faction === st.faction)
         .sort((a, b) => (a.placeholder ? 1 : 0) - (b.placeholder ? 1 : 0) || (RARITY_ORDER[a.rarity] ?? 9) - (RARITY_ORDER[b.rarity] ?? 9) || a.id.localeCompare(b.id));
       const released = [...characters.values()].filter((h) => !h.placeholder);
       const have = released.filter((h) => owned.has(h.id)).length;
       const pending = characters.size - released.length;
+      // v0.8：收集進度條＋里程碑、陣營頁籤（蜀／魏／吳／群）
+      const prog_ = el('div', 'codex-progress');
+      prog_.dataset.have = String(have);
+      prog_.dataset.total = String(released.length);
+      const track = el('div', 'codex-progress__track');
+      const fill = el('i');
+      fill.style.width = `${released.length ? (have / released.length) * 100 : 0}%`;
+      track.append(fill);
+      for (const m of CODEX_MILESTONES) {
+        if (m > released.length) continue;
+        const tick = el('span', `codex-progress__tick${have >= m ? ' is-done' : ''}`, String(m));
+        tick.style.left = `${(m / released.length) * 100}%`;
+        tick.dataset.milestone = String(m);
+        tick.title = `收集 ${m} 位：可在「任務與成就」領取獎勵`;
+        track.append(tick);
+      }
+      prog_.append(el('strong', 'codex-progress__label', `已解鎖 ${have}/${released.length}`), track);
+      const ftabs = el('nav', 'codex-factions');
+      for (const fid of ['all', ...(factions.order || [])]) {
+        const inF = released.filter((h) => fid === 'all' || h.faction === fid);
+        const got = inF.filter((h) => owned.has(h.id)).length;
+        const b = el('button', `hd-sub codex-faction${st.faction === fid ? ' is-active' : ''}`);
+        b.type = 'button';
+        b.dataset.faction = fid;
+        if (fid !== 'all') b.style.setProperty('--fc', assets.factionColor(fid).fill);
+        b.append(el('span', null, fid === 'all' ? '全部' : factions.factions[fid]?.name || fid), el('small', null, `${got}/${inF.length}`));
+        b.addEventListener('click', () => {
+          st.faction = fid;
+          render();
+        });
+        ftabs.append(b);
+      }
+      main.append(prog_, ftabs);
       main.append(el('p', 'hall-codex-sum', `已收集 ${have}／${released.length}${pending ? `（另有第 2 批 ${pending} 位待開放）` : ''}`));
       for (const h of all) {
         const c = owned.get(h.id);
@@ -400,7 +468,7 @@ export function showHeroHall(screens, o) {
         up5.disabled = v.copper < info.cost;
         lvRow.append(up, up5);
       }
-      mid.append(el('h3', 'hd-h', '屬性'), stats, el('h3', 'hd-h', '技能'), skills, lvRow);
+      mid.append(el('h3', 'hd-h', '屬性'), stats, el('h3', 'hd-h', '技能'), skills, lvRow, loreView(hero));
       if (v.resonance.active && (card.level ?? 1) < v.resonance.level) {
         const hint = el('p', 'hd-res-hint', `共鳴生效：此武將出戰時以 Lv ${v.resonance.level} 計算戰鬥屬性（存檔等級 Lv ${card.level ?? 1} 不變）`);
         hint.dataset.resonance = String(v.resonance.level);

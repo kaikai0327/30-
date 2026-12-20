@@ -4,6 +4,8 @@
 
 import { el, row, button, fmtNum, fmtTime, toast } from './dom.js';
 
+const hms = (sec) => [Math.floor(sec / 3600), Math.floor((sec % 3600) / 60), Math.floor(sec % 60)].map((n) => String(n).padStart(2, '0')).join(':');
+
 /**
  * @param {import('./screens.js').Screens} screens
  * @param {{
@@ -52,13 +54,39 @@ export function showLobby(screens, { nav, getView, onAction, onStart, onCollectI
       render();
     });
     collect.dataset.act = 'collect-idle';
+    collect.disabled = !(v.idle.copper > 0 || v.idle.jade > 0);
+    // v0.8：進度加成、每小時收益、距滿倉倒數（每秒更新，關閉時停止）
+    const capH = Math.round((v.idle.capMinutes || 720) / 60);
+    const cd = el('p', 'idle-countdown');
+    cd.dataset.panel = 'idle-countdown';
+    const t0 = Date.now();
+    const tick = () => {
+      if (!cd.isConnected && Date.now() - t0 > 1500) return clearInterval(timer); // 彈窗關閉後停止
+      const left = Math.max(0, (v.idle.msToCap ?? 0) - (Date.now() - t0));
+      cd.textContent = left > 0 ? `距收益滿倉 ${hms(Math.ceil(left / 1000))}（滿倉後停止累積，請記得領取）` : '收益已滿倉，請立即領取';
+      cd.classList.toggle('is-full', left <= 0);
+    };
+    const timer = setInterval(tick, 1000);
+    tick();
+    const bonus = el('p', 'idle-bonus');
+    bonus.dataset.mult = String(v.idle.mult ?? 1);
+    bonus.textContent = `進度加成 ×${(v.idle.mult ?? 1).toFixed(1)}（已通關 ${v.idle.cleared ?? 0} 關，每關 +10%，上限 +50%）・每小時 銅幣 ${fmtNum(v.idle.perHour?.copper ?? 0)}／玉璽 ${v.idle.perHour?.jade ?? 0}`;
+    const close = () => {
+      clearInterval(timer);
+      modal?.remove();
+      modal = null;
+    };
     box.append(
       el('h2', 'section-title', '掛機收益'),
-      el('p', null, `已累積 ${fmtTime(v.idle.minutes * 60)}${v.idle.capped ? '（已達上限 12 小時）' : ''}`),
+      el('p', null, `已累積 ${fmtTime(v.idle.minutes * 60)}${v.idle.capped ? `（已達上限 ${capH} 小時）` : ''}`),
       el('p', 'lobby-modal__gain', `銅幣 +${fmtNum(v.idle.copper)}　玉璽 +${fmtNum(v.idle.jade)}`),
-      el('p', 'muted', '離線也會累積，上限 12 小時。'),
-      row('actions', button('關閉', 'btn--ghost', () => (modal.remove(), (modal = null))), collect),
+      bonus,
+      cd,
+      el('p', 'muted', `離線也會累積，上限 ${capH} 小時。`),
+      row('actions', button('關閉', 'btn--ghost', close), collect),
     );
+    modal.dataset.modal = 'idle';
+    modal._close = close;
     modal.append(box);
     root.append(modal);
   };
@@ -98,7 +126,19 @@ export function showLobby(screens, { nav, getView, onAction, onStart, onCollectI
     gear.title = '設定';
     gear.setAttribute('aria-label', '設定');
     gear.addEventListener('click', () => onAction('settings'));
-    cur.append(gear);
+    // v0.8：任務與成就入口（有可領取獎勵才顯示紅點）
+    const questBtn = (cls) => {
+      const q = el('button', `lobby-quest ${cls}`);
+      q.type = 'button';
+      q.dataset.act = 'quests';
+      q.title = '任務與成就';
+      q.setAttribute('aria-label', `任務與成就${v.quests ? `（${v.quests} 項可領取）` : ''}`);
+      q.append(el('span', 'lobby-quest__glyph', '令'), el('span', 'lobby-quest__name', '任務'));
+      if (v.quests > 0) q.append(el('span', 'reddot', String(v.quests)));
+      q.addEventListener('click', () => onAction('quests'));
+      return q;
+    };
+    cur.append(questBtn('lobby-quest--top'), gear);
 
     // 左側導覽
     const side = el('nav', 'lobby-side');
@@ -168,6 +208,7 @@ export function showLobby(screens, { nav, getView, onAction, onStart, onCollectI
     const bottom = el('nav', 'lobby-bottom');
     bottom.setAttribute('aria-label', '常駐導覽');
     for (const item of nav.bottom) bottom.append(navButton(item, 'lobby-nav--bottom'));
+    bottom.append(questBtn('lobby-quest--bottom'));
 
     root.replaceChildren(head, cur, side, stage, right, bottom);
     if (modal) root.append(modal);

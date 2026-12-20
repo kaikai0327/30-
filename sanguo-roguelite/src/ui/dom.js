@@ -109,3 +109,31 @@ export function roleIcon(assets, role, cls = 'role-ic') {
 }
 
 export const ROLE_NAMES = { vanguard: '猛將', strategist: '謀士', guard: '虎衛', tactician: '奇佐', medic: '醫官' };
+
+/**
+ * v0.8：彈窗共用鍵盤處理（捕獲階段）。有開啟中的彈窗（[data-modal]）時：
+ * Esc 關閉最上層彈窗（優先呼叫其 _close）；Enter／數字鍵等不再傳給底下的畫面，避免誤觸開戰。
+ */
+export function installModalKeys() {
+  if (window.__modalKeys) return;
+  window.__modalKeys = true;
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      const list = [...document.querySelectorAll('[data-modal]')].filter((m) => m.isConnected && m.getClientRects().length > 0);
+      const top = list[list.length - 1];
+      if (!top) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (typeof top._close === 'function') top._close();
+        else top.remove();
+        return;
+      }
+      const tag = e.target?.tagName;
+      if (tag === 'TEXTAREA' || tag === 'INPUT') return;
+      if (e.key !== 'Tab' && !(e.key === 'Enter' && top.contains(e.target))) e.stopImmediatePropagation();
+    },
+    true,
+  );
+}

@@ -19,6 +19,10 @@ import { applyUiArt } from './ui/dom.js';
 import { SfxEngine } from './audio/sfxEngine.js';
 import { openSettings } from './ui/settingsPanel.js';
 import { registerPwa } from './core/pwa.js';
+import { runReport } from './ui/runReport.js';
+import { QuestSystem } from './systems/questSystem.js';
+import { openQuests } from './ui/questPanel.js';
+import { installModalKeys } from './ui/dom.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -57,6 +61,8 @@ async function boot() {
   ]);
   // v0.7 五系統資料契約（缺檔時分頁仍顯示「即將開放」）
   const gearContract = await loadJSON('data/gear_contract.json').catch(() => null);
+  // v0.8 獸靈錄文字與任務設定（缺檔時對應面板顯示待補／關閉）
+  const [lore, questCfg] = await Promise.all([loadJSON('data/lore.json').catch(() => null), loadJSON('data/quests.json').catch(() => null)]);
   badge.render(report);
   applyUiArt(assets);
 
@@ -104,6 +110,16 @@ async function boot() {
   gacha.importState(save.gacha);
   const starUp = new StarUpSystem({ characters: characters.characters, rules: starRules });
   const prog = new ProgressionSystem({ config: progCfg, characters: charById, roles: roles.roles, rarityScale: characters.rarityScale, battle });
+  // v0.8 任務與成就
+  const quests = new QuestSystem({ config: questCfg });
+  quests.ensure(store.data);
+  const grant = (rw) => {
+    const d = store.data;
+    d.jade += rw.jade || 0;
+    d.copper += rw.copper || 0;
+    if (rw.exp) prog.addPlayerExp(d, rw.exp);
+  };
+  installModalKeys();
   const modeCardOf = (stageId) => modes.tabs.flatMap((t) => t.cards).find((c) => c.stageId === stageId) || null;
   const screens = new Screens(document.getElementById('screen'), assets);
   const hud = new BattleHud(document.getElementById('battle-hud'), assets);
@@ -159,10 +175,20 @@ async function boot() {
     sm.change(STATES.BATTLE, { newRun: true, ...lastRun });
   };
 
+  /** v0.8：一鍵重試同關卡（同隊伍、同戰場；隊伍卡已被吃掉時改回編隊） */
+  const retrySame = () => {
+    if (!lastRun) return sm.change(STATES.FORMATION);
+    const team = lastRun.team.map((t) => store.card(t.card.uid)).filter(Boolean).map((card) => ({ card, hero: charById.get(card.heroId) }));
+    if (team.length < battle.team.min) return sm.change(STATES.FORMATION);
+    lastRun = { ...lastRun, team, resonance: runResonance() };
+    sm.change(STATES.BATTLE, { newRun: true, ...lastRun });
+  };
+
+  let lobbyUi = null;
   sm.register(STATES.TITLE, {
     ...idle,
     enter() {
-      showLobby(screens, {
+      lobbyUi = showLobby(screens, {
         nav: lobbyNav,
         getView: () => {
           const d = store.data;
@@ -180,6 +206,7 @@ async function boot() {
             stage: { name: st.name, chapter: mc ? `${mc.chapter}・${mc.title}` : '歷練' },
             record: d.records[st.id] || null,
             idle: prog.idlePreview(d),
+            quests: quests.claimableCount(d),
           };
         },
         onAction: (a) => {
@@ -189,8 +216,31 @@ async function boot() {
           } else if (a === 'gacha') sm.change(STATES.GACHA);
           else if (a === 'formation') sm.change(STATES.FORMATION);
           else if (a === 'modes') sm.change(STATES.MODES);
-          else if (a === 'settings') {
+          else if (a === 'quests') {
+            openQuests(document.getElementById('screen'), {
+              getRows: () => quests.list(store.data),
+              msToReset: () => quests.msToReset(),
+              onClaim: (id) => {
+                const r = quests.claim(store.data, id, grant);
+                if (r.ok) (persist(), sfx.play('ui'));
+                return r;
+              },
+              onClaimAll: () => {
+                const got = quests.claimAll(store.data, grant);
+                if (got.n) (persist(), sfx.play('starup'));
+                return got;
+              },
+              onClose: () => lobbyUi?.refresh(),
+            });
+          } else if (a === 'settings') {
             openSettings(document.getElementById('screen'), {
+              onExport: () => store.exportCode(),
+              onValidate: (text) => store.parseImport(text),
+              onImport: (data) => {
+                const r = store.importData(data);
+                if (r.ok) setTimeout(() => location.reload(), 150);
+                return r;
+              },
               settings: store.data.settings,
               version: appVersion,
               offline: () => pwa.describe(),
@@ -223,6 +273,7 @@ async function boot() {
         onStart: () => sm.change(STATES.MODES),
         onCollectIdle: () => {
           const got = prog.collectIdle(store.data);
+          if (got.copper || got.jade) quests.track(store.data, 'idle');
           persist();
           return got;
         },
@@ -263,6 +314,8 @@ async function boot() {
         formation: store.data.formation,
         team: battle.team,
         bondsOf: (heroes) => computeBonds(heroes, bonds),
+        presets: store.data.teamPresets,
+        onSavePreset: () => persist(),
         onChange: (f) => {
           store.data.formation = f;
           persist();
@@ -313,6 +366,7 @@ async function boot() {
             return { ...res, message };
           }
           store.data.jade -= res.cost;
+          quests.track(store.data, 'pull');
           sfx.play('gacha_pull');
           const results = res.results.map((r) => {
             const isNew = !owned.has(r.heroId);
@@ -346,6 +400,7 @@ async function boot() {
         factions,
         prog,
         contract: gearContract,
+        lore,
         initialTab: opts.initialTab,
         getView: () => {
           const cards = ownedCards();
@@ -367,6 +422,7 @@ async function boot() {
           const res = starUp.apply(store.data.roster, uid, { formation: formationUids(), materialUids });
           if (res.ok) {
             store.sanitizeFormation();
+            quests.track(store.data, 'starup');
             persist();
             sfx.play('starup');
           }
@@ -375,6 +431,7 @@ async function boot() {
         onLevelUp: (uid, times) => {
           const res = prog.levelUp(store.data, store.card(uid), times);
           if (res.ok) {
+            quests.track(store.data, 'levelup', res.gained || 1);
             persist();
             sfx.play('levelup');
           }
@@ -404,6 +461,7 @@ async function boot() {
       hud.show({
         combat,
         settings: store.data.settings,
+        report: () => runReport({ summary: combat.getSummary(), build: draft.getBuild(), factionColor: (f) => assets.factionColor(f).fill, compact: true }),
         onPause: (on) => combat.setPaused(on),
         onMute: (on) => {
           store.data.settings.muted = sfx.setMuted(on);
@@ -474,6 +532,8 @@ async function boot() {
         kills: summary.kills,
         wallPct: summary.wall.maxHp ? summary.wall.hp / summary.wall.maxHp : 0,
       });
+      quests.track(d, 'battle');
+      quests.track(d, 'kills', summary.kills);
       persist();
       sfx.play(win ? 'victory' : 'defeat');
       screens.showResult({
@@ -481,6 +541,7 @@ async function boot() {
         build: draft.getBuild(),
         rewards: { ...rw, newRecord, playerLevelUps: levelUps, playerLevel: d.player.level },
         onRetry: () => sm.change(STATES.FORMATION),
+        onRetrySame: () => retrySame(),
         onModes: () => sm.change(STATES.MODES),
         onTitle: () => sm.change(STATES.TITLE),
       });
@@ -504,7 +565,7 @@ async function boot() {
   loop.start();
 
   // 除錯／自動化測試用：在 console 輸入 __game 查看
-  window.__game = { assets, report, sm, combat, draft, gacha, starUp, store, hud, charById, prog, modes, sfx, pwa, version: appVersion, get lastRun() { return lastRun; } };
+  window.__game = { assets, report, sm, combat, draft, gacha, starUp, store, hud, charById, prog, modes, sfx, pwa, quests, retrySame, version: appVersion, get lastRun() { return lastRun; } };
 }
 
 boot().catch((err) => {

@@ -1,7 +1,7 @@
 {
-  "name": "三國・割草錄",
-  "short_name": "三國割草",
-  "description": "三國題材多將守線 × 割草肉鴿",
+  "name": "幻想三國：獸靈錄",
+  "short_name": "獸靈錄",
+  "description": "幻想三國題材・多將守線 × 割草肉鴿",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -10,6 +10,11 @@
   "theme_color": "#1f6f4f",
   "lang": "zh-Hant",
   "icons": [
-    { "src": "icons/app.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    {
+      "src": "icons/app.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
   ]
 }

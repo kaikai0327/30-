@@ -1,0 +1,417 @@
+{
+ "version": "0.8.0",
+ "_comment": "獸靈錄文字資料（v0.8.0 預留）。每位武將可直接填入：beast 獸靈物種、rank 階級、bio 小傳、quotes 專屬台詞（陣列）、art 立繪路徑（相對 assets/，可留 null；缺圖時不顯示）。不影響戰鬥數值，也不改 assets/manifest.json。",
+ "fields": [
+  {
+   "key": "beast",
+   "name": "獸靈物種",
+   "type": "string"
+  },
+  {
+   "key": "rank",
+   "name": "階級",
+   "type": "string"
+  },
+  {
+   "key": "bio",
+   "name": "小傳",
+   "type": "string"
+  },
+  {
+   "key": "quotes",
+   "name": "專屬台詞",
+   "type": "string[]"
+  },
+  {
+   "key": "art",
+   "name": "獸靈立繪",
+   "type": "path|null"
+  }
+ ],
+ "heroes": {
+  "shu_guanyu": {
+   "name": "關羽",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "shu_zhaoyun": {
+   "name": "趙雲",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "shu_liubei": {
+   "name": "劉備",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "shu_machao": {
+   "name": "馬超",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "shu_jiangwei": {
+   "name": "姜維",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "shu_fazheng": {
+   "name": "法正",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "shu_weiyan": {
+   "name": "魏延",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "shu_madai": {
+   "name": "馬岱",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "wei_caocao": {
+   "name": "曹操",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "wei_simayi": {
+   "name": "司馬懿",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "wei_zhangliao": {
+   "name": "張遼",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "wei_xunyu": {
+   "name": "荀彧",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "wei_caoren": {
+   "name": "曹仁",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "wei_xuhuang": {
+   "name": "徐晃",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "wei_lejin": {
+   "name": "樂進",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "wei_yujin": {
+   "name": "于禁",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "wu_zhouyu": {
+   "name": "周瑜",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "wu_sunshangxiang": {
+   "name": "孫尚香",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "wu_sunquan": {
+   "name": "孫權",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "wu_lvmeng": {
+   "name": "呂蒙",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "wu_xiaoqiao": {
+   "name": "小喬",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "wu_taishici": {
+   "name": "太史慈",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "wu_lusu": {
+   "name": "魯肅",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "wu_chengpu": {
+   "name": "程普",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "qun_lvbu": {
+   "name": "呂布",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "qun_zhangjiao": {
+   "name": "張角",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "qun_zuoci": {
+   "name": "左慈",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "qun_yuji": {
+   "name": "于吉",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "qun_yuanshao": {
+   "name": "袁紹",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "qun_yanliang": {
+   "name": "顏良",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "qun_wenchou": {
+   "name": "文醜",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "qun_zhangren": {
+   "name": "張任",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "shu_zhugeliang": {
+   "name": "諸葛亮",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "shu_huangyueying": {
+   "name": "黃月英",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "shu_zhangfei": {
+   "name": "張飛",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "shu_huangzhong": {
+   "name": "黃忠",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "wei_guojia": {
+   "name": "郭嘉",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "wei_xiahoudun": {
+   "name": "夏侯惇",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "wei_dianwei": {
+   "name": "典韋",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "wei_zhenji": {
+   "name": "甄姬",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "wu_luxun": {
+   "name": "陸遜",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "wu_ganning": {
+   "name": "甘寧",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "wu_huanggai": {
+   "name": "黃蓋",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "wu_daqiao": {
+   "name": "大喬",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "qun_huatuo": {
+   "name": "華佗",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "qun_diaochan": {
+   "name": "貂蟬",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "qun_dongzhuo": {
+   "name": "董卓",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  },
+  "qun_gaoshun": {
+   "name": "高順",
+   "beast": "",
+   "rank": "",
+   "bio": "",
+   "quotes": [],
+   "art": null
+  }
+ }
+}

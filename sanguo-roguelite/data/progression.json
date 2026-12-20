@@ -25,7 +25,10 @@
     "copperPerMin": 20,
     "jadePerMin": 0.2,
     "expPerMin": 0,
-    "capHours": 12
+    "capHours": 12,
+    "progressBonusPerClear": 0.1,
+    "progressBonusMax": 0.5,
+    "_note2": "v0.8：依通關主線關卡數加成（每關 +10%，最多 +50%）；時間上限仍為 capHours。未通關時與 v0.5 完全相同。"
   },
   "resonance": {
     "_note": "共鳴等級 = 帳號內等級最高的前 topN 位武將中的最低等級。applyToCombat=true（v0.7.0）：出戰時等級低於共鳴等級的武將，以共鳴等級計算戰鬥屬性（不改存檔等級、不影響升級花費）。",

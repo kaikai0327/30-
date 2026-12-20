@@ -1,6 +1,19 @@
-# 三國・割草錄（v0.7.1 國風字體與版面密度）
+# 幻想三國：獸靈錄（v0.8.0 系統擴充）
+
+（舊名「三國・割草錄」；資料夾與存檔鍵沿用舊名，不影響既有存檔。）
 
 三國題材「多將守線 × 割草肉鴿」。純 HTML + ES Modules，免建置、免安裝套件。
+
+v0.8.0（零新增圖檔依賴、不動基礎平衡數值；`styles/v08.css`）：
+- **編隊預設**：編隊頁 3 組「5 人守線預設」（存檔 `teamPresets[0..2]`），一鍵儲存／切換；即時顯示五職能覆蓋（猛將／虎衛／謀士／奇佐／醫官，`職能 N/5`）與陣營羈絆。
+- **戰況統計**（`src/ui/runReport.js`）：傷害／治療／承傷占比長條圖（純 CSS），列出本局兵法與錦囊；出現在暫停面板（Space）與結算頁（「檢視本局傷害報告」展開數值）。戰鬥只多記 `healDone`／`dmgTaken` 統計，判定不變。
+- **一鍵重試同關卡**：結算頁按鈕或 R 鍵，同關卡、同隊伍直接重開（狀態機新增 `result → battle`）。
+- **快捷鍵**：1～5 放招、Space（或 P）暫停／繼續、S（或 F）倍速、A 自動放招、M 靜音；十連揭示 Space／Enter 略過；彈窗一律 Esc 關閉，彈窗開啟時其他按鍵不會穿透到底下畫面。
+- **圖鑑**：收集進度條「已解鎖 X/48」＋12／24／36／48 里程碑、陣營頁籤（全部／蜀／魏／吳／群）。武將詳情新增「獸靈錄」欄位（物種／階級／小傳／專屬台詞／立繪），內容填在 `data/lore.json` 即顯示，未填顯示「待補」，不影響戰鬥。
+- **任務與成就**（`src/systems/questSystem.js`、`src/ui/questPanel.js`、`data/quests.json`）：每日（招募、出征、擊破、掛機領取；本地時間 0 點重置）與成就（累計擊破、升星、通關、圖鑑收集）；獎勵玉璽／銅幣／經驗，寫入存檔 `quests`。主城右上與底欄入口，有可領取時才顯示紅點與數量；一鍵領取。
+- **掛機收益**：依已通關關數加成（每關 +10%，上限 +50%，`progression.json idle.progressBonus*`），12 小時上限不變；面板顯示每小時收益與「距收益滿倉」倒數。
+- **存檔匯出／匯入**（設定面板）：匯出 `SGR2:` 開頭的 Base64 代碼（可複製）；匯入接受代碼或 JSON，先做格式校驗（版本、卡片、星數、貨幣），再跳確認視窗顯示摘要；確認後先把目前存檔備份到 `sanguo_roguelite_save_backup` 再覆蓋。
+- **響應式**：390×844 直式、844×390 橫式、1280×720 桌機全畫面無水平溢出；觸控裝置按鈕最小 44px。
 
 v0.7.1（零新增圖檔依賴；`styles/fonts_brand.css`＋`styles/v071.css`）：
 - **獨立國風字體**（自託管 woff2 子集，共約 1MB，SIL OFL）：標題／按鈕／分頁／印章＝霞鶩文楷 TC Bold（`SG Title`）；內文與數值＝思源宋體 TC 400／700（`SG Serif`，數值等寬）；小標籤與提示＝jf 粉圓（`SG Round`）。先找本機已安裝字型，沒有才讀 `styles/fonts/`；載入失敗退回系統楷體／明體。`tools/build_fonts.py` 依遊戲用字重新產生。
@@ -102,6 +115,7 @@ styles/v061.css          v0.6.1 統一卡牌元件、主城去光圈
 styles/fonts_brand.css   v0.7.1 國風字體堆疊、印章／卷軸樣式、素材徽章開關
 styles/v071.css          v0.7.1 升星緊湊配置、招募／設定收斂寬度
 styles/fonts/            v0.7.1 自託管字型子集（woff2）與 OFL 授權檔
+styles/v08.css           v0.8 任務、編隊預設、戰況統計、圖鑑進度、獸靈錄、存檔匯入匯出、觸控 44px
 styles/v07.css           v0.7 設定面板、招募揭示／歷史／詳情、升星明細、契約分頁、更新提示列
 manifest.webmanifest     v0.7 PWA 安裝資訊（icons/app.svg）
 sw.js / precache.json    v0.7 Service Worker 與預快取清單（build_sw.py 產生）
@@ -120,6 +134,8 @@ data/                    純資料（可整表替換，不必改程式）
   progression.json       v0.5 養成數值（等級、戰力、掛機、共鳴、新手銅幣）
   modes.json             v0.5 副本矩陣（分頁、海報、勝敗獎勵）
   lobby.json             v0.5 主城導覽（開放／即將開放）
+  quests.json            v0.8 每日任務與成就（條件、獎勵）
+  lore.json              v0.8 獸靈錄文字欄位（48 位，待填）
   gear_contract.json     v0.7 裝備／命格／絕技／聖獸／錦衣資料契約
 src/core/
   assetLoader.js         讀 manifest、缺圖降級、載入報表
@@ -135,14 +151,17 @@ src/systems/
   draftSystem.js         三選一抽選與套用
   gachaSystem.js         招募（機率、保底、輪替）
   starUpSystem.js        升星（材料檢核、鎖定／上陣保護）
-  progressionSystem.js   v0.5 等級／戰力／共鳴／掛機／主公經驗
+  progressionSystem.js   v0.5 等級／戰力／共鳴／掛機／主公經驗（v0.8 掛機進度加成）
+  questSystem.js         v0.8 任務與成就（每日重置、追蹤、領取）
 src/ui/
   screens.js             編隊、招募、三選一、結算（舊標題／武將頁保留未用）
   lobby.js               v0.5 主城大廳
   modeSelect.js          v0.5 副本矩陣（斜切海報）
   heroHall.js            v0.5 武將總覽／圖鑑／快捷升星／詳情
   dom.js                 共用 DOM 小工具、toast、獎勵圖示
-  settingsPanel.js       v0.7 設定面板
+  settingsPanel.js       v0.7 設定面板（v0.8 存檔匯出／匯入）
+  questPanel.js          v0.8 任務與成就面板
+  runReport.js           v0.8 傷害／治療／承傷占比長條圖與 Build 清單
   battleHud.js           戰鬥底部武將列＋倍速／自動放招面板
   assetBadge.js          缺圖提示（主城／副本／武將大廳時移到右下角）
 src/main.js              組裝與狀態註冊
@@ -151,10 +170,10 @@ tools/import_gpt_assets.py GPT 原圖匯入（去背、轉 WebP、合併 manifes
 tools/build_fonts.py     v0.7.1 依遊戲用字產生字型子集
 tools/build_sw.py        v0.7 產生 precache.json 與 sw.js 版本
 tools/pack_release.py    打包（單檔 ≤ 30MB，超過自動分割 part1～3）
-tools/tests/             v3_acceptance（52 項）、v05_acceptance（59 項）、v06_acceptance（27 項）、v061_acceptance（16 項）、v07_acceptance（39 項）、v071_acceptance（27 項）、balance_sim
+tools/tests/             v3_acceptance（52 項）、v05_acceptance（59 項）、v06_acceptance（27 項）、v061_acceptance（16 項）、v07_acceptance（39 項）、v071_acceptance（27 項）、v08_acceptance（40 項）、balance_sim
 ```
 
-狀態機：`title（主城）→ modes（副本）→ battle ⇄ levelup_draft → result → title／modes／formation`；隊伍不足 3 人時改進 `formation`；`title ⇄ gacha`、`title ⇄ roster（武將大廳）`、`title ⇄ formation`。
+狀態機：`title（主城）→ modes（副本）→ battle ⇄ levelup_draft → result → title／modes／formation／battle（一鍵重試）`；隊伍不足 3 人時改進 `formation`；`title ⇄ gacha`、`title ⇄ roster（武將大廳）`、`title ⇄ formation`。
 
 ## 打包（單檔 30MB 上限）
 

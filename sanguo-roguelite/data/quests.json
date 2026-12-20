@@ -1,0 +1,22 @@
+{
+  "version": "0.8.0",
+  "_comment": "v0.8.0 任務與成就。daily 每日 0 點（本機時間）重置；achievements 累計一次性。metric：pull 招募次數、battle 出戰場數、kills 擊破數、starup 升星成功、idle 收取掛機、levelup 武將升級、clears 已通關主線關卡數（由紀錄計算）、collect 已收集武將數（由背包計算）。reward 可含 jade／copper／exp（主公經驗）。數值為暫定，待 Gemini 拍板。",
+  "daily": [
+    { "id": "d_pull", "name": "每日招募", "desc": "進行 1 次招募（單抽或十連皆可）", "metric": "pull", "target": 1, "reward": { "jade": 80 } },
+    { "id": "d_battle", "name": "守線操演", "desc": "出戰 2 場（勝敗皆可）", "metric": "battle", "target": 2, "reward": { "copper": 1500, "exp": 30 } },
+    { "id": "d_kills", "name": "割草百人", "desc": "今日累計擊破 300 名敵軍", "metric": "kills", "target": 300, "reward": { "copper": 2000 } },
+    { "id": "d_idle", "name": "清點軍需", "desc": "收取 1 次掛機收益", "metric": "idle", "target": 1, "reward": { "jade": 30 } }
+  ],
+  "achievements": [
+    { "id": "a_kills_1k", "name": "初露鋒芒", "desc": "累計擊破 1,000 名敵軍", "metric": "kills", "target": 1000, "reward": { "jade": 200 } },
+    { "id": "a_kills_10k", "name": "萬人敵", "desc": "累計擊破 10,000 名敵軍", "metric": "kills", "target": 10000, "reward": { "jade": 600 } },
+    { "id": "a_starup_1", "name": "初次升星", "desc": "升星成功 1 次", "metric": "starup", "target": 1, "reward": { "jade": 150 } },
+    { "id": "a_starup_10", "name": "星耀將星", "desc": "升星成功 10 次", "metric": "starup", "target": 10, "reward": { "jade": 500 } },
+    { "id": "a_clear_1", "name": "首戰告捷", "desc": "通關 1 個主線戰場", "metric": "clears", "target": 1, "reward": { "jade": 300, "exp": 100 } },
+    { "id": "a_clear_3", "name": "三戰三捷", "desc": "通關 3 個主線戰場", "metric": "clears", "target": 3, "reward": { "jade": 600, "exp": 200 } },
+    { "id": "a_collect_12", "name": "獸靈初聚", "desc": "收集 12 位武將（圖鑑里程碑）", "metric": "collect", "target": 12, "reward": { "jade": 300 } },
+    { "id": "a_collect_24", "name": "群英半至", "desc": "收集 24 位武將（圖鑑里程碑）", "metric": "collect", "target": 24, "reward": { "jade": 600 } },
+    { "id": "a_collect_36", "name": "將星匯聚", "desc": "收集 36 位武將（圖鑑里程碑）", "metric": "collect", "target": 36, "reward": { "jade": 900 } },
+    { "id": "a_collect_48", "name": "獸靈錄・全", "desc": "收集全部 48 位武將（圖鑑里程碑）", "metric": "collect", "target": 48, "reward": { "jade": 1600 } }
+  ]
+}
